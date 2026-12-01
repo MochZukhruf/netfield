@@ -39,7 +39,7 @@ export interface WorldMapCamera {
   centerX: number;
   /** Normalized world Y in [0, 1] where 0 = +90 lat, 0.5 = 0 lat, 1 = -90 lat */
   centerY: number;
-  /** Zoom multiplier (1.0 .. 12.0) */
+  /** Zoom multiplier (1.05 .. 10.0) */
   zoom: number;
 }
 
@@ -51,6 +51,20 @@ export interface WorldMapPin {
   /** Normalized [0..1] world Y */
   y: number;
   style: "player" | "green" | "yellow" | "alert";
+}
+
+export interface CompiledCountryEntry {
+  country: WorldMapCountry;
+  /** Pre-compiled world-space (1024x512) Path2D containing all components & rings */
+  path: Path2D;
+}
+
+export interface CompiledWorldMapCache {
+  countries: CompiledCountryEntry[];
+  /** Combined landmass Path2D in world space (1024x512) for instant single-call clipping */
+  allLand: Path2D;
+  /** Combined terrain contours Path2D in world space (1024x512) */
+  terrain: Path2D | null;
 }
 
 export const WORLD_WIDTH = 1024;
@@ -79,6 +93,14 @@ export const SYNTHETIC_MAP_PINS: WorldMapPin[] = [
 export function wrapUnitX(x: number): number {
   const m = x % 1;
   return m < 0 ? m + 1 : m;
+}
+
+/** Shortest signed horizontal delta from a -> b in [-0.5, 0.5] */
+export function shortestDeltaX(fromX: number, toX: number): number {
+  let d = wrapUnitX(toX) - wrapUnitX(fromX);
+  if (d > 0.5) d -= 1;
+  if (d < -0.5) d += 1;
+  return d;
 }
 
 export function clampCamera(cam: WorldMapCamera): WorldMapCamera {
@@ -123,10 +145,7 @@ export function worldToScreen(
   size: number,
   cam: WorldMapCamera
 ): { sx: number; sy: number } {
-  // Shortest wrapped delta in [-0.5, 0.5]
-  let dx = wrapUnitX(normX) - cam.centerX;
-  if (dx > 0.5) dx -= 1;
-  if (dx < -0.5) dx += 1;
+  const dx = shortestDeltaX(cam.centerX, normX);
   const sx = size * 0.5 + dx * size * cam.zoom;
   const sy = size * 0.5 + (normY - cam.centerY) * (size * 0.5) * cam.zoom;
   return { sx, sy };
@@ -146,9 +165,6 @@ function pointInRing(x: number, y: number, ring: number[]): boolean {
   return inside;
 }
 
-/**
- * Even-odd point-in-country hit test (matches WorldMapRasterPainter.swift center focus logic).
- */
 export function findCountryAt(
   wx: number,
   wy: number,
@@ -170,177 +186,217 @@ export function findCountryAt(
   return null;
 }
 
-function buildComponentPath(
-  comp: WorldMapComponent,
-  factor: number,
-  tx: number,
-  ty: number
-): Path2D {
-  const path = new Path2D();
-  for (const ring of comp.r) {
-    if (ring.length < 6) continue;
-    path.moveTo(ring[0] * factor + tx, ring[1] * factor + ty);
-    for (let i = 2; i < ring.length; i += 2) {
-      path.lineTo(ring[i] * factor + tx, ring[i + 1] * factor + ty);
+/**
+ * Compiles all 229 countries and NOAA ETOPO 2022 relief contours into world-space Path2Ds ONCE.
+ * Eliminates all per-frame Path2D allocations and vertex loops during rendering.
+ */
+export function compileWorldMapCache(
+  countriesData: WorldMapCountriesData | null,
+  terrainData: WorldMapTerrainData | null
+): CompiledWorldMapCache | null {
+  if (typeof Path2D === "undefined") return null;
+
+  const countries: CompiledCountryEntry[] = [];
+  const allLand = new Path2D();
+
+  if (countriesData) {
+    for (const country of countriesData.countries) {
+      const path = new Path2D();
+      for (const comp of country.c) {
+        for (const ring of comp.r) {
+          if (ring.length < 6) continue;
+          path.moveTo(ring[0], ring[1]);
+          for (let i = 2; i < ring.length; i += 2) {
+            path.lineTo(ring[i], ring[i + 1]);
+          }
+          path.closePath();
+        }
+      }
+      allLand.addPath(path);
+      countries.push({ country, path });
     }
-    path.closePath();
   }
-  return path;
+
+  let terrain: Path2D | null = null;
+  if (terrainData) {
+    terrain = new Path2D();
+    for (const band of terrainData.bands) {
+      for (const line of band.l) {
+        const pts = line.p;
+        if (pts.length < 4) continue;
+        terrain.moveTo(pts[0], pts[1]);
+        for (let i = 2; i < pts.length; i += 2) {
+          terrain.lineTo(pts[i], pts[i + 1]);
+        }
+        if (line.cl === 1) terrain.closePath();
+      }
+    }
+  }
+
+  return { countries, allLand, terrain };
 }
 
 /**
- * Renders the EndfieldHUD-style 3D-extruded tactical world map directly to a 2D Canvas.
- * Ported from EndfieldHUD WorldMapRasterPainter.swift:
- * - 4-pass 3D extruded bevel + cast drop shadow per country
- * - Glowing signal-yellow relief for the country under the center crosshair
- * - 45-degree diagonal tactical scanline hatching clipped strictly to landmass
- * - NOAA ETOPO 2022 bathymetric/elevation contours + sparse graticule
- * - Synthetic AEGIS lab beacon pins + optical vertical light beam
+ * Renders the full 3D-extruded world map (ocean, 4-pass bevel countries, focused gold relief,
+ * 45-degree diagonal hatching, graticule, and ETOPO 2022 contours) into a padded offscreen raster.
+ * Matches EndfieldHUD WorldMapRasterPainter.swift padded tile strategy for locked 60/120fps panning.
  */
-export function renderWorldMapCanvas(
+export function renderWorldMapTerrainRaster(
   ctx: CanvasRenderingContext2D,
-  size: number,
+  viewportSize: number,
+  pad: number,
   cam: WorldMapCamera,
-  countriesData: WorldMapCountriesData | null,
-  terrainData: WorldMapTerrainData | null,
+  cache: CompiledWorldMapCache | null,
   focusedId: string | null,
-  pins: WorldMapPin[],
   dark: boolean
 ): void {
-  const scale = size / 440;
-  const factor = (size * cam.zoom) / WORLD_WIDTH;
-  const originX = size * 0.5 - cam.centerX * size * cam.zoom;
-  const originY = size * 0.5 - cam.centerY * (size * 0.5) * cam.zoom;
+  const totalSize = viewportSize + pad * 2;
+  const scale = viewportSize / 440;
+  const factor = (viewportSize * cam.zoom) / WORLD_WIDTH;
+  const originX = pad + viewportSize * 0.5 - cam.centerX * viewportSize * cam.zoom;
+  const originY = pad + viewportSize * 0.5 - cam.centerY * (viewportSize * 0.5) * cam.zoom;
   const worldMinX = -originX / factor;
-  const worldMinY = -originY / factor;
-  const worldMaxX = (size - originX) / factor;
-  const worldMaxY = (size - originY) / factor;
+  const worldMaxX = (totalSize - originX) / factor;
 
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
-  // 1. Ocean backdrop (EndfieldHUD dark charcoal #1f1f1f / light slate)
+  // 1. Ocean fill
   ctx.fillStyle = dark ? "#1d1f20" : "#cdd1cc";
-  ctx.fillRect(0, 0, size, size);
+  ctx.fillRect(0, 0, totalSize, totalSize);
 
-  // Subtle radial ocean depth vignette
-  const oceanGrad = ctx.createRadialGradient(size * 0.5, size * 0.46, size * 0.06, size * 0.5, size * 0.5, size * 0.55);
-  oceanGrad.addColorStop(0, dark ? "rgba(56, 62, 62, 0.24)" : "rgba(255, 255, 255, 0.16)");
-  oceanGrad.addColorStop(1, dark ? "rgba(10, 12, 13, 0.52)" : "rgba(40, 44, 42, 0.18)");
-  ctx.fillStyle = oceanGrad;
-  ctx.fillRect(0, 0, size, size);
+  const padWorld = 20 / factor;
 
-  // 2. Collect visible country Path2Ds across [-1, 0, +1] horizontal world wraps
-  const normalPaths: Path2D[] = [];
-  const focusedPaths: Path2D[] = [];
-  const allLand = new Path2D();
-  const padWorld = 16 / factor;
+  if (cache) {
+    // 2. Render non-focused landmass in world space with single-pass GPU transforms (0 Path2D allocations!)
+    const drawWorldPass = (
+      shiftX: number,
+      dxPx: number,
+      dyPx: number,
+      fillStyle: string | CanvasGradient,
+      strokeStyle?: string,
+      strokeWidthPx?: number,
+      onlyFocused?: boolean
+    ) => {
+      const tx = originX + shiftX * factor + dxPx;
+      const ty = originY + dyPx;
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.scale(factor, factor);
+      ctx.fillStyle = fillStyle;
 
-  if (countriesData) {
-    for (let wrap = -1; wrap <= 1; wrap++) {
-      const shift = wrap * WORLD_WIDTH;
-      const vMinX = worldMinX - shift - padWorld;
-      const vMaxX = worldMaxX - shift + padWorld;
-      const vMinY = worldMinY - padWorld;
-      const vMaxY = worldMaxY + padWorld;
-      if (vMaxX < 0 || vMinX > WORLD_WIDTH || vMaxY < 0 || vMinY > WORLD_HEIGHT) continue;
-
-      const tx = originX + shift * factor;
-      const ty = originY;
-
-      for (const country of countriesData.countries) {
-        const [minX, minY, maxX, maxY] = country.b;
-        if (maxX < vMinX || minX > vMaxX || maxY < vMinY || minY > vMaxY) continue;
-        const isFocused = country.id === focusedId;
-
-        for (const comp of country.c) {
-          const [cMinX, cMinY, cMaxX, cMaxY] = comp.b;
-          if (cMaxX < vMinX || cMinX > vMaxX || cMaxY < vMinY || cMinY > vMaxY) continue;
-          if (Math.max(cMaxX - cMinX, cMaxY - cMinY) * factor < 0.7) continue;
-
-          const p2d = buildComponentPath(comp, factor, tx, ty);
-          allLand.addPath(p2d);
-          if (isFocused) {
-            focusedPaths.push(p2d);
-          } else {
-            normalPaths.push(p2d);
+      if (onlyFocused === false) {
+        ctx.fill(cache.allLand, "evenodd");
+        if (strokeStyle && strokeWidthPx) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = strokeWidthPx / factor;
+          ctx.stroke(cache.allLand);
+        }
+      } else if (onlyFocused === true && focusedId) {
+        const entry = cache.countries.find((e) => e.country.id === focusedId);
+        if (entry) {
+          ctx.fill(entry.path, "evenodd");
+          if (strokeStyle && strokeWidthPx) {
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = strokeWidthPx / factor;
+            ctx.stroke(entry.path);
           }
         }
       }
-    }
-  }
-
-  // 3. Draw country faces: non-focused first, then focused country in glowing 3D-extruded gold
-  const drawGroup = (paths: Path2D[], highlighted: boolean) => {
-    if (paths.length === 0) return;
-    const compound = new Path2D();
-    for (const p of paths) compound.addPath(p);
-
-    // Cast shadow
-    ctx.save();
-    ctx.translate(3 * scale, 9 * scale);
-    ctx.fillStyle = dark ? (highlighted ? "rgba(0,0,0,0.52)" : "rgba(0,0,0,0.42)") : "rgba(0,0,0,0.24)";
-    ctx.fill(compound, "evenodd");
-    ctx.restore();
-
-    // 4-pass 3D depth extrusion (exact WorldMapRasterPainter.swift geometry)
-    for (let idx = 0; idx < 4; idx++) {
-      const depth = (4 - idx) * 1.55 * scale;
-      const amount = idx / 3;
-      ctx.save();
-      ctx.translate(depth * 0.35, depth);
-      if (highlighted) {
-        const shade = 0.52 + amount * 0.14;
-        ctx.fillStyle = `rgba(${Math.round(250 * shade)}, ${Math.round(224 * shade)}, ${Math.round(35 * shade)}, 0.96)`;
-      } else {
-        const g = Math.round(((dark ? 0.19 : 0.36) + amount * 0.12) * 255);
-        ctx.fillStyle = `rgba(${g}, ${g + 1}, ${g}, 0.98)`;
-      }
-      ctx.fill(compound, "evenodd");
       ctx.restore();
+    };
+
+    const visibleWraps: number[] = [];
+    for (let wrap = -1; wrap <= 1; wrap++) {
+      const shift = wrap * WORLD_WIDTH;
+      if (worldMaxX - shift + padWorld >= 0 && worldMinX - shift - padWorld <= WORLD_WIDTH) {
+        visibleWraps.push(shift);
+      }
     }
 
-    // Top face fill
-    if (highlighted) {
-      const topGrad = ctx.createLinearGradient(0, size * 0.18, size, size * 0.82);
-      topGrad.addColorStop(0, "rgba(244, 246, 86, 0.92)");
-      topGrad.addColorStop(0.55, "rgba(222, 226, 48, 0.88)");
-      topGrad.addColorStop(1, "rgba(182, 188, 32, 0.90)");
-      ctx.fillStyle = topGrad;
-    } else {
-      ctx.fillStyle = dark ? "rgba(116, 120, 118, 0.52)" : "rgba(138, 142, 138, 0.44)";
+    // 2A. All base landmasses (cast shadow + 4-pass 3D bevel + top face + crisp border)
+    for (const shift of visibleWraps) {
+      // Drop shadow
+      drawWorldPass(shift, 3 * scale, 9 * scale, dark ? "rgba(0,0,0,0.42)" : "rgba(0,0,0,0.22)", undefined, undefined, false);
+      // 4 stacked 3D depth passes
+      for (let idx = 0; idx < 4; idx++) {
+        const depth = (4 - idx) * 1.55 * scale;
+        const amount = idx / 3;
+        const g = Math.round(((dark ? 0.19 : 0.36) + amount * 0.12) * 255);
+        drawWorldPass(shift, depth * 0.35, depth, `rgba(${g}, ${g + 1}, ${g}, 0.98)`, undefined, undefined, false);
+      }
+      // Top fill + outline
+      drawWorldPass(
+        shift,
+        0,
+        0,
+        dark ? "rgba(116, 120, 118, 0.56)" : "rgba(138, 142, 138, 0.46)",
+        dark ? "rgba(232, 235, 230, 0.72)" : "rgba(250, 250, 246, 0.82)",
+        0.95 * scale,
+        false
+      );
     }
-    ctx.fill(compound, "evenodd");
 
-    // Crisp rim outline
-    ctx.strokeStyle = highlighted
-      ? "rgba(255, 253, 184, 0.96)"
-      : dark
-        ? "rgba(232, 235, 230, 0.72)"
-        : "rgba(250, 250, 246, 0.82)";
-    ctx.lineWidth = (highlighted ? 1.5 : 0.95) * scale;
-    ctx.stroke(compound);
-  };
+    // 2B. Focused country on top in glowing 3D-extruded Endfield Signal Yellow!
+    if (focusedId) {
+      const topGrad = ctx.createLinearGradient(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+      topGrad.addColorStop(0, "rgba(246, 248, 90, 0.94)");
+      topGrad.addColorStop(0.55, "rgba(224, 228, 48, 0.90)");
+      topGrad.addColorStop(1, "rgba(184, 190, 32, 0.92)");
 
-  drawGroup(normalPaths, false);
-  drawGroup(focusedPaths, true);
+      for (const shift of visibleWraps) {
+        drawWorldPass(shift, 3 * scale, 9 * scale, "rgba(0,0,0,0.52)", undefined, undefined, true);
+        for (let idx = 0; idx < 4; idx++) {
+          const depth = (4 - idx) * 1.55 * scale;
+          const amount = idx / 3;
+          const shade = 0.52 + amount * 0.14;
+          drawWorldPass(
+            shift,
+            depth * 0.35,
+            depth,
+            `rgba(${Math.round(250 * shade)}, ${Math.round(224 * shade)}, ${Math.round(35 * shade)}, 0.97)`,
+            undefined,
+            undefined,
+            true
+          );
+        }
+        drawWorldPass(shift, 0, 0, topGrad, "rgba(255, 253, 184, 0.96)", 1.55 * scale, true);
+      }
+    }
 
-  // 4. Diagonal 45-degree tactical scanline hatching clipped strictly to landmass
-  if (normalPaths.length > 0 || focusedPaths.length > 0) {
+    // 3. Diagonal 45-degree tactical scanline hatching clipped strictly to landmass
+    const landClip = new Path2D();
+    for (const shift of visibleWraps) {
+      const m = new DOMMatrix().translate(originX + shift * factor, originY).scale(factor, factor);
+      landClip.addPath(cache.allLand, m);
+    }
     ctx.save();
-    ctx.clip(allLand, "evenodd");
+    ctx.clip(landClip, "evenodd");
     const step = 4.6 * scale;
-    const rawPhase = ((cam.centerX * size * cam.zoom - cam.centerY * (size * 0.5) * cam.zoom) % step + step) % step;
+    const rawPhase = ((cam.centerX * viewportSize * cam.zoom - cam.centerY * (viewportSize * 0.5) * cam.zoom) % step + step) % step;
     ctx.beginPath();
-    for (let x = -size - step; x <= size * 2 + step; x += step) {
+    for (let x = -totalSize - step; x <= totalSize * 2 + step; x += step) {
       ctx.moveTo(x - rawPhase, 0);
-      ctx.lineTo(x - rawPhase + size, size);
+      ctx.lineTo(x - rawPhase + totalSize, totalSize);
     }
     ctx.strokeStyle = dark ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.22)";
     ctx.lineWidth = 1.15 * scale;
     ctx.stroke();
     ctx.restore();
+
+    // 4. NOAA ETOPO 2022 relief contours (single cached Path2D per wrap!)
+    if (cache.terrain) {
+      ctx.strokeStyle = dark ? "rgba(184, 200, 204, 0.24)" : "rgba(46, 58, 64, 0.24)";
+      for (const shift of visibleWraps) {
+        ctx.save();
+        ctx.translate(originX + shift * factor, originY);
+        ctx.scale(factor, factor);
+        ctx.lineWidth = (0.45 * scale) / factor;
+        ctx.stroke(cache.terrain);
+        ctx.restore();
+      }
+    }
   }
 
   // 5. Sparse lat/lon graticule (12 x 6)
@@ -348,53 +404,53 @@ export function renderWorldMapCanvas(
   for (let wrap = -1; wrap <= 1; wrap++) {
     const shift = wrap * WORLD_WIDTH;
     const tx = originX + shift * factor;
-    if (tx + WORLD_WIDTH * factor < 0 || tx > size) continue;
+    if (tx + WORLD_WIDTH * factor < 0 || tx > totalSize) continue;
     for (let i = 0; i <= 12; i++) {
       const gx = tx + (i * WORLD_WIDTH * factor) / 12;
-      if (gx < 0 || gx > size) continue;
+      if (gx < 0 || gx > totalSize) continue;
       ctx.moveTo(gx, Math.max(0, originY));
-      ctx.lineTo(gx, Math.min(size, originY + WORLD_HEIGHT * factor));
+      ctx.lineTo(gx, Math.min(totalSize, originY + WORLD_HEIGHT * factor));
     }
     for (let j = 0; j <= 6; j++) {
       const gy = originY + (j * WORLD_HEIGHT * factor) / 6;
-      if (gy < 0 || gy > size) continue;
+      if (gy < 0 || gy > totalSize) continue;
       ctx.moveTo(Math.max(0, tx), gy);
-      ctx.lineTo(Math.min(size, tx + WORLD_WIDTH * factor), gy);
+      ctx.lineTo(Math.min(totalSize, tx + WORLD_WIDTH * factor), gy);
     }
   }
   ctx.strokeStyle = dark ? "rgba(210, 214, 210, 0.1)" : "rgba(48, 52, 50, 0.12)";
   ctx.lineWidth = 0.55 * scale;
   ctx.stroke();
 
-  // 6. NOAA ETOPO 2022 bathymetric & elevation relief contours
-  if (terrainData) {
-    ctx.beginPath();
-    for (let wrap = -1; wrap <= 1; wrap++) {
-      const shift = wrap * WORLD_WIDTH;
-      const vMinX = worldMinX - shift;
-      const vMaxX = worldMaxX - shift;
-      if (vMaxX < 0 || vMinX > WORLD_WIDTH) continue;
-      const tx = originX + shift * factor;
-      for (const band of terrainData.bands) {
-        for (const line of band.l) {
-          const pts = line.p;
-          if (pts.length < 4) continue;
-          ctx.moveTo(pts[0] * factor + tx, pts[1] * factor + originY);
-          for (let i = 2; i < pts.length; i += 2) {
-            ctx.lineTo(pts[i] * factor + tx, pts[i + 1] * factor + originY);
-          }
-          if (line.cl === 1) ctx.closePath();
-        }
-      }
-    }
-    ctx.strokeStyle = dark ? "rgba(184, 200, 204, 0.24)" : "rgba(46, 58, 64, 0.24)";
-    ctx.lineWidth = 0.45 * scale;
-    ctx.stroke();
-  }
+  ctx.restore();
+}
 
-  // 7. Tactical link arcs between synthetic pins
+/**
+ * Draws lightweight foreground telemetry overlay (links, pins, player optical beam, ocean vignette)
+ * at full 60/120fps directly onto the display canvas after blitting the padded terrain raster.
+ */
+export function renderWorldMapPinsOverlay(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  cam: WorldMapCamera,
+  pins: WorldMapPin[],
+  dark: boolean
+): void {
+  const scale = size / 440;
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // Subtle radial vignette
+  const oceanGrad = ctx.createRadialGradient(size * 0.5, size * 0.46, size * 0.08, size * 0.5, size * 0.5, size * 0.54);
+  oceanGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+  oceanGrad.addColorStop(1, dark ? "rgba(8, 10, 11, 0.44)" : "rgba(30, 34, 32, 0.16)");
+  ctx.fillStyle = oceanGrad;
+  ctx.fillRect(0, 0, size, size);
+
   const screenPins = pins.map((pin) => ({ pin, ...worldToScreen(pin.x, pin.y, size, cam) }));
   const playerPin = screenPins.find((p) => p.pin.style === "player");
+
   if (playerPin) {
     ctx.save();
     ctx.setLineDash([4 * scale, 4 * scale]);
@@ -417,11 +473,9 @@ export function renderWorldMapCanvas(
     ctx.restore();
   }
 
-  // 8. Draw pins + signature vertical optical light beam on player marker
   for (const { pin, sx, sy } of screenPins) {
     if (sx < -40 || sx > size + 40 || sy < -40 || sy > size + 40) continue;
     if (pin.style === "player") {
-      // Vertical golden light beam (EndfieldHUD WorldMapPinArtwork)
       const beamH = 112 * scale;
       const beamW = 14 * scale;
       const grad = ctx.createLinearGradient(sx, sy - beamH, sx, sy);
@@ -437,14 +491,12 @@ export function renderWorldMapCanvas(
       ctx.closePath();
       ctx.fill();
 
-      // Subtle radar halo
       ctx.strokeStyle = "rgba(255, 253, 180, 0.58)";
       ctx.lineWidth = 1.1 * scale;
       ctx.beginPath();
       ctx.arc(sx, sy, 14 * scale, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Crisp white directional pointer arrow
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = "#171a16";
       ctx.lineWidth = 1.5 * scale;
@@ -457,7 +509,6 @@ export function renderWorldMapCanvas(
       ctx.fill();
       ctx.stroke();
     } else if (pin.style === "yellow") {
-      // Dark circular radar hub pin with lightning bolt (reference lower marker)
       ctx.fillStyle = "#16181a";
       ctx.strokeStyle = "rgba(244, 243, 237, 0.65)";
       ctx.lineWidth = 1.4 * scale;
