@@ -21,7 +21,7 @@
     url("/images/hud-backdrop.jpg") center / cover no-repeat;
 }
 
-/* Balanced viewport sizing: never clips top/bottom bezel, fits cleanly on desktop & iPad */
+/* Balanced viewport sizing with telephoto UI camera perspective (~15.4° FOV from EndfieldHUD runtime-root-camera.json) */
 .spatial-stage-viewport {
   width: min(94vw, calc((100dvh - var(--hud-footer-height) - 20px) * 1.78), 1240px);
   aspect-ratio: 1600 / 900;
@@ -30,7 +30,7 @@
   position: relative;
   overflow: visible;
   container-type: inline-size;
-  perspective: 1550px;
+  perspective: 2150px;
 }
 
 .spatial-stage-scene {
@@ -38,8 +38,8 @@
   inset: 0;
   transform-style: preserve-3d;
   transform:
-    rotateX(calc(3.2deg + var(--spatial-rx) * 0.65))
-    rotateY(calc(5.2deg + var(--spatial-ry) * 0.65))
+    rotateX(calc(2.8deg + var(--spatial-rx) * 0.52))
+    rotateY(calc(4.8deg + var(--spatial-ry) * 0.75))
     rotateZ(-2.2deg);
   transition: transform 80ms linear;
 }
@@ -105,20 +105,35 @@
   z-index: 3;
 }
 
-.hud-worldmap-svg {
+.hud-worldmap-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: 54% 48%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.hud-worldmap-canvas[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.hud-map-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(26px, 3.2cqw, 46px);
+  height: clamp(26px, 3.2cqw, 46px);
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
 }
 
 .hud-map-header {
   position: absolute;
-  top: 10.5%;
-  left: 16%;
-  right: 16%;
+  top: 10.2%;
+  left: 15.5%;
+  right: 15.5%;
   z-index: 4;
   display: flex;
   align-items: flex-start;
@@ -126,10 +141,29 @@
   pointer-events: none;
   font-family: var(--aegis-font-mono);
 }
+.hud-map-readout {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.hud-map-zoom-pill {
+  display: inline-block;
+  padding: 0.14em 0.55em;
+  border-radius: 2px;
+  background: rgba(16, 18, 20, 0.86);
+  border: 1px solid rgba(255, 227, 39, 0.52);
+  color: var(--signal);
+  font-size: clamp(8.5px, 0.72cqw, 12px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
 .hud-map-kicker {
-  font-size: clamp(7px, 0.58cqw, 10px);
-  color: rgba(244, 243, 237, 0.56);
-  letter-spacing: 0.14em;
+  font-size: clamp(7px, 0.56cqw, 10px);
+  color: rgba(244, 243, 237, 0.68);
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 .hud-map-heading {
   font-size: clamp(12px, 1.25cqw, 20px);
@@ -137,6 +171,7 @@
   letter-spacing: 0.12em;
   color: #f6f5ef;
   line-height: 1.05;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 .hud-map-underline {
   display: block;
@@ -185,6 +220,37 @@
   color: #151819;
 }
 
+/* Right rim circular sector quick-jump button (WorldMapCanvas.swift right-rim control) */
+.hud-map-sector-btn {
+  position: absolute;
+  right: 7.5%;
+  top: 48%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: clamp(22px, 2.05cqw, 30px);
+  height: clamp(22px, 2.05cqw, 30px);
+  border-radius: 50%;
+  border: 1px solid rgba(244, 243, 237, 0.36);
+  background: rgba(16, 18, 20, 0.86);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 160ms ease;
+}
+.hud-map-sector-dot {
+  width: 42%;
+  height: 42%;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 8px rgba(255, 227, 39, 0.72);
+}
+.hud-map-sector-btn:hover {
+  border-color: var(--signal);
+  transform: translateY(-50%) scale(1.1);
+}
+
 .hud-lens-meter,
 .hud-sector-index,
 .hud-counts span,
@@ -231,7 +297,7 @@
 .hud-location,
 .hud-counts,
 .hud-auth,
-.hud-clock-card,
+.hud-clock-wrap,
 .hud-left-wing,
 .hud-right-wing,
 .hud-sector-index,
@@ -353,19 +419,24 @@
   height: 1.1em;
 }
 
-/* TOP-RIGHT CLOCK WIDGET (Replaces Signal Report — EndfieldHUD yellow-header live UTC clock) */
-.hud-clock-card {
+/* TOP-RIGHT 5-STYLE ENDFIELDHUD LIVE UTC CLOCK WIDGET (HUDClockStyle.swift) */
+.hud-clock-wrap {
   left: 71.4%;
-  top: 5.4%;
+  top: 4.8%;
   width: 19.6%;
-  padding: 0.55cqw 0.78cqw 0.62cqw;
+  transform: translateZ(16px) rotate(-2.4deg);
+}
+.hud-clock-card {
+  position: relative;
+  width: 100%;
+  padding: 0.52cqw 0.76cqw 0.56cqw;
   border-radius: 0.72cqw;
   border: 0.13cqw solid rgba(255, 227, 39, 0.62);
   background: rgba(16, 18, 20, 0.9);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   color: #f6f5ef;
-  transform: translateZ(16px) rotate(-2.4deg);
+  cursor: pointer;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0.3cqw 0.45cqw 1.4cqw rgba(0, 0, 0, 0.52);
@@ -373,7 +444,7 @@
 }
 .hud-clock-card:hover {
   border-color: #ffffff;
-  transform: translateZ(24px) rotate(-2.4deg) translateY(-2px);
+  transform: translateY(-2px);
 }
 .hud-clock-datebar {
   background: var(--signal);
@@ -383,54 +454,234 @@
   font-weight: 900;
   letter-spacing: 0.08em;
   padding: 0.16em 0.5em;
-  border-radius: 0.22cqw;
+  clip-path: polygon(0 0, calc(100% - 0.55em) 0, 100% 0.55em, 100% 100%, 0 100%);
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 .hud-clock-row {
-  margin-top: 0.38cqw;
+  margin-top: 0.36cqw;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5cqw;
+  gap: 0.45cqw;
 }
 .hud-clock-digits {
   font-family: var(--aegis-font-mono);
-  font-size: clamp(16px, 2.05cqw, 30px);
+  font-size: clamp(15px, 1.92cqw, 28px);
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .hud-clock-eq {
   display: inline-flex;
   align-items: flex-end;
-  gap: 0.18cqw;
+  gap: 0.14cqw;
   height: 1.25cqw;
 }
 .hud-clock-eq span {
   width: 0.2cqw;
   border-radius: 1px;
+  background: rgba(244, 243, 237, 0.28);
 }
+.hud-clock-eq span[data-today="true"] {
+  background: var(--signal);
+  box-shadow: 0 0 6px rgba(255, 227, 39, 0.65);
+}
+
+/* Digital style (60-second ruler) */
+.hud-clock-digital {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32cqw;
+}
+.hud-clock-ruler-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45cqw;
+}
+.hud-clock-subdate {
+  font-family: var(--aegis-font-mono);
+  font-size: clamp(7.5px, 0.64cqw, 10.5px);
+  color: #b7beb8;
+  white-space: nowrap;
+}
+.hud-clock-ruler {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 0.65cqw;
+}
+.hud-clock-ruler i {
+  width: 1px;
+  height: 36%;
+  background: rgba(244, 243, 237, 0.22);
+}
+.hud-clock-ruler i[data-tall="true"] {
+  height: 92%;
+}
+.hud-clock-ruler i[data-active="true"] {
+  background: var(--signal);
+}
+
+/* Split style (HH:MM | SS + date + progress) */
+.hud-clock-split {
+  display: flex;
+  align-items: center;
+  gap: 0.55cqw;
+}
+.hud-clock-hm {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.hud-clock-split-hm {
+  font-family: var(--aegis-font-mono);
+  font-size: clamp(18px, 2.25cqw, 33px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hud-clock-split-div {
+  width: 1.5px;
+  height: 2.3cqw;
+  background: rgba(255, 227, 39, 0.65);
+}
+.hud-clock-split-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14cqw;
+  font-family: var(--aegis-font-mono);
+}
+.hud-clock-split-side b {
+  color: var(--signal);
+  font-size: clamp(11px, 1.15cqw, 18px);
+  line-height: 1;
+}
+.hud-clock-split-side span {
+  font-size: clamp(7px, 0.56cqw, 9.5px);
+  color: #b7beb8;
+}
+.hud-clock-secbar {
+  height: 2.5px;
+  background: rgba(244, 243, 237, 0.18);
+  overflow: hidden;
+}
+.hud-clock-secbar i {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+}
+
+/* Dial style (analog watch dial + digital readout) */
+.hud-clock-dial {
+  display: flex;
+  align-items: center;
+  gap: 0.55cqw;
+}
+.hud-clock-dial-svg {
+  width: 2.85cqw;
+  height: 2.85cqw;
+  flex: none;
+}
+.hud-clock-dial-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22cqw;
+  min-width: 0;
+}
+.hud-clock-dial-info .hud-clock-digits {
+  font-size: clamp(13px, 1.52cqw, 22px);
+}
+
+/* Rail style (24-hour day rail) */
+.hud-clock-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.36cqw;
+}
+.hud-clock-rail-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4cqw;
+}
+.hud-clock-rail-top .hud-clock-digits {
+  font-size: clamp(14px, 1.65cqw, 24px);
+}
+.hud-clock-dayrail {
+  position: relative;
+  padding-bottom: 0.36cqw;
+}
+.hud-clock-dayrail-track {
+  height: 3px;
+  background: rgba(244, 243, 237, 0.18);
+}
+.hud-clock-dayrail-track i {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+}
+.hud-clock-dayrail-cursor {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-bottom: 4.5px solid var(--signal);
+}
+
 .hud-clock-sep {
-  margin-top: 0.38cqw;
+  margin-top: 0.34cqw;
   height: 1px;
   background: linear-gradient(90deg, rgba(255, 227, 39, 0.58), rgba(244, 243, 237, 0.14));
 }
 .hud-clock-meta {
-  margin-top: 0.28cqw;
+  margin-top: 0.26cqw;
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-family: var(--aegis-font-mono);
-  font-size: clamp(7px, 0.6cqw, 10px);
+  font-size: clamp(7px, 0.58cqw, 10px);
   color: #b7beb8;
   letter-spacing: 0.05em;
 }
 .hud-clock-dot {
   color: #ff6b6b;
   font-weight: 800;
+}
+
+/* 5-bar Clock Style Selector Indicators right under the card (HUDClockStyle.swift) */
+.hud-clock-indicators {
+  margin-top: 0.32cqw;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.38cqw;
+  padding: 0 0.25cqw;
+}
+.hud-clock-indicators button {
+  height: 0.28cqw;
+  min-height: 4px;
+  border: 0;
+  padding: 0;
+  border-radius: 1px;
+  background: rgba(244, 243, 237, 0.26);
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.hud-clock-indicators button:hover {
+  background: rgba(255, 227, 39, 0.65);
+}
+.hud-clock-indicators button[aria-selected="true"] {
+  background: var(--signal);
+  box-shadow: 0 0 8px rgba(255, 227, 39, 0.72);
 }
 
 /* ==========================================================================
@@ -587,7 +838,7 @@
   pointer-events: none;
 }
 
-/* Right 2x5 Curved Wing Cards */
+/* Right 2x5 Curved Wing Cards — positioned dynamically along EndfieldHUD UIScrollCellSlantEffect Hermite curve */
 .hud-right-wing {
   inset: 0;
   pointer-events: none;
@@ -597,14 +848,36 @@
   position: absolute;
   display: flex;
   gap: 0.58cqw;
-  height: 11.4%;
-  width: 14.2%;
+  height: 11.6%;
+  width: 14.4%;
+  transition:
+    top 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
 }
-.hud-tile-row:nth-child(1) { left: 76.2%; top: 21.8%; transform: rotate(-5.5deg) skewX(6deg); }
-.hud-tile-row:nth-child(2) { left: 79.4%; top: 34.4%; width: 14.4%; transform: rotate(-2.5deg) skewX(4deg); }
-.hud-tile-row:nth-child(3) { left: 80.2%; top: 47.4%; height: 11.8%; width: 14.6%; transform: rotate(0deg) skewX(2deg); }
-.hud-tile-row:nth-child(4) { left: 78.8%; top: 60.6%; height: 11.8%; width: 14.4%; transform: rotate(2.5deg) skewX(0deg); }
-.hud-tile-row:nth-child(5) { left: 75.8%; top: 73.8%; height: 11.8%; width: 14.2%; transform: rotate(5.2deg) skewX(-3deg); }
+.hud-right-scroll-rail {
+  position: absolute;
+  left: 74.2%;
+  top: 87.6%;
+  width: 14.2%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.36cqw;
+  transform: rotate(5deg);
+  pointer-events: none;
+}
+.hud-right-scroll-rail span {
+  height: 0.34cqw;
+  min-height: 4px;
+  border-radius: 1px;
+  background: rgba(244, 243, 237, 0.28);
+  transition: background-color 160ms ease;
+}
+.hud-right-scroll-rail span[data-active="true"] {
+  background: var(--signal);
+  box-shadow: 0 0 8px rgba(255, 227, 39, 0.68);
+}
 
 .hud-module {
   flex: 1;
@@ -935,7 +1208,7 @@
     display: none;
   }
   .hud-shortcuts,
-  .hud-clock-card,
+  .hud-clock-wrap,
   .hud-lens,
   .hud-left-wing,
   .hud-right-wing,
@@ -947,6 +1220,9 @@
     inset: auto;
     width: auto;
     height: auto;
+  }
+  .hud-right-scroll-rail {
+    display: none;
   }
   .hud-shortcuts {
     grid-row: 1;
@@ -960,10 +1236,12 @@
     width: 40px;
     height: 40px;
   }
-  .hud-clock-card {
+  .hud-clock-wrap {
     grid-column: 2;
     grid-row: 1 / span 2;
     transform: none;
+  }
+  .hud-clock-card {
     padding: 8px 10px;
   }
   .hud-counts {

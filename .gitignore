@@ -22,8 +22,8 @@ deploy/compose/.env
 secrets/
 
 # Local volumes & logs
-data/
-logs/
+/data/
+/logs/
 *.log
 
 # OS & editor files
@@ -32,3 +32,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Local third-party reference folder (never commit)
+EndfieldHUD-main/

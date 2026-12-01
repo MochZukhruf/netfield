@@ -1,165 +1,319 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTheme } from "@/components/security/ThemeProvider";
+import {
+  clampCamera,
+  DEFAULT_WORLD_CAMERA,
+  findCountryAt,
+  formatCoordinates,
+  renderWorldMapCanvas,
+  screenToWorld,
+  SYNTHETIC_MAP_PINS,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+  type WorldMapCamera,
+  type WorldMapCountriesData,
+  type WorldMapTerrainData
+} from "./hud/worldMapEngine";
 
-const ZOOM_STEPS = [1, 1.32, 1.68] as const;
+interface SectorPreset {
+  code: string;
+  label: string;
+  camera: WorldMapCamera;
+}
+
+const SECTOR_PRESETS: SectorPreset[] = [
+  { code: "APAC", label: "East Asia", camera: DEFAULT_WORLD_CAMERA },
+  { code: "IDN", label: "Indonesia", camera: { centerX: 0.822, centerY: 0.515, zoom: 4.1 } },
+  { code: "AMER", label: "North America", camera: { centerX: 0.228, centerY: 0.285, zoom: 2.8 } },
+  { code: "EMEA", label: "Europe", camera: { centerX: 0.532, centerY: 0.222, zoom: 3.6 } }
+];
+
+// Module-level cache so returning to /overview never refetches JSON
+let cachedCountries: WorldMapCountriesData | null = null;
+let cachedTerrain: WorldMapTerrainData | null = null;
 
 /**
- * Interactive EndfieldHUD-style Tactical World Map rendered inside the center circular lens:
- * dark charcoal ocean + graticule, multi-continent silhouettes, 3D-extruded glowing signal-yellow
- * monitored sector, vertical optical beacon beam, live lab nodes, and working +/-/reset zoom controls.
+ * Interactive EndfieldHUD-style Tactical World Map powered by Natural Earth 1:10m country polygons
+ * and NOAA ETOPO 2022 bathymetric/elevation relief contours.
+ * Supports smooth pointer drag panning, mouse-wheel zooming, click-to-focus any country in 3D gold,
+ * +/-/reset zoom pillar, and sector quick-cycling.
  */
 export function TacticalLensMap() {
-  const [zoomIdx, setZoomIdx] = useState<number>(0);
-  const zoom = ZOOM_STEPS[zoomIdx];
+  const { theme } = useTheme();
+  const dark = theme !== "light";
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const [camera, setCamera] = useState<WorldMapCamera>(DEFAULT_WORLD_CAMERA);
+  const [countries, setCountries] = useState<WorldMapCountriesData | null>(() => cachedCountries);
+  const [terrain, setTerrain] = useState<WorldMapTerrainData | null>(() => cachedTerrain);
+  const [presetIdx, setPresetIdx] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startCam: WorldMapCamera;
+    moved: boolean;
+  } | null>(null);
+
+  // Load compact public-domain geographic assets once on client
+  useEffect(() => {
+    let active = true;
+    if (!cachedCountries && typeof fetch === "function") {
+      fetch("/data/worldmap-countries.json")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: WorldMapCountriesData | null) => {
+          if (!active || !data) return;
+          cachedCountries = data;
+          setCountries(data);
+        })
+        .catch(() => {
+          // Graceful fallback if offline or in test environment
+        });
+    }
+    if (!cachedTerrain && typeof fetch === "function") {
+      fetch("/data/worldmap-terrain.json")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: WorldMapTerrainData | null) => {
+          if (!active || !data) return;
+          cachedTerrain = data;
+          setTerrain(data);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const focusedCountry = useMemo(() => {
+    if (!countries) return null;
+    return findCountryAt(camera.centerX * WORLD_WIDTH, camera.centerY * WORLD_HEIGHT, countries.countries);
+  }, [camera.centerX, camera.centerY, countries]);
+
+  const coordsLabel = useMemo(
+    () => formatCoordinates(camera.centerX, camera.centerY),
+    [camera.centerX, camera.centerY]
+  );
+
+  // Render canvas whenever camera, data, theme, or container size changes
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+    let ctx: CanvasRenderingContext2D | null = null;
+    try {
+      ctx = canvas.getContext("2d");
+    } catch {
+      return;
+    }
+    if (!ctx) return;
+
+    const rect = container.getBoundingClientRect();
+    const cssSize = Math.max(240, Math.round(rect.width || 560));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetPx = Math.round(cssSize * dpr);
+    if (canvas.width !== targetPx || canvas.height !== targetPx) {
+      canvas.width = targetPx;
+      canvas.height = targetPx;
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    renderWorldMapCanvas(
+      ctx,
+      cssSize,
+      camera,
+      countries,
+      terrain,
+      focusedCountry?.id ?? null,
+      SYNTHETIC_MAP_PINS,
+      dark
+    );
+    ctx.restore();
+  }, [camera, countries, terrain, focusedCountry?.id, dark]);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(raf);
+  }, [draw]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => draw());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [draw]);
+
+  const zoomBy = useCallback((factor: number, anchor?: { px: number; py: number; size: number }) => {
+    setCamera((prev) => {
+      const nextZoom = clampCamera({ ...prev, zoom: prev.zoom * factor }).zoom;
+      if (!anchor || anchor.size <= 0) {
+        return clampCamera({ ...prev, zoom: nextZoom });
+      }
+      const before = screenToWorld(anchor.px, anchor.py, anchor.size, prev);
+      const scaleRatio = prev.zoom / nextZoom;
+      const dx = (anchor.px - anchor.size * 0.5) / (anchor.size * prev.zoom);
+      const dy = (anchor.py - anchor.size * 0.5) / (anchor.size * 0.5 * prev.zoom);
+      return clampCamera({
+        centerX: before.normX - dx * scaleRatio,
+        centerY: before.normY - dy * scaleRatio,
+        zoom: nextZoom
+      });
+    });
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startCam: camera,
+      moved: false
+    };
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    const container = containerRef.current;
+    if (!drag || !container) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) > 4) {
+      drag.moved = true;
+    }
+    if (!drag.moved) return;
+    const size = Math.max(240, container.getBoundingClientRect().width || 560);
+    setCamera(
+      clampCamera({
+        centerX: drag.startCam.centerX - dx / (size * drag.startCam.zoom),
+        centerY: drag.startCam.centerY - dy / (size * 0.5 * drag.startCam.zoom),
+        zoom: drag.startCam.zoom
+      })
+    );
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    const container = containerRef.current;
+    dragRef.current = null;
+    setIsDragging(false);
+    if (!drag || !container) return;
+
+    // Click without drag: recenter smoothly on clicked country / coordinates
+    if (!drag.moved) {
+      const rect = container.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const world = screenToWorld(px, py, rect.width || 560, camera);
+      setCamera((prev) => clampCamera({ ...prev, centerX: world.normX, centerY: world.normY }));
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const notches = Math.max(-4, Math.min(4, -e.deltaY / 100));
+    if (notches === 0) return;
+    zoomBy(Math.pow(1.16, notches), {
+      px: e.clientX - rect.left,
+      py: e.clientY - rect.top,
+      size: rect.width || 560
+    });
+  };
+
+  const cyclePreset = () => {
+    const next = (presetIdx + 1) % SECTOR_PRESETS.length;
+    setPresetIdx(next);
+    setCamera(SECTOR_PRESETS[next].camera);
+  };
 
   return (
-    <div className="hud-terrain" role="img" aria-label="Synthetic lab topology tactical map">
+    <div
+      ref={containerRef}
+      className="hud-terrain"
+      role="img"
+      aria-label="Synthetic lab topology tactical map"
+    >
+      {/* Interactive High-Resolution Geographic Canvas (Natural Earth + NOAA ETOPO 2022) */}
+      <canvas
+        ref={canvasRef}
+        className="hud-worldmap-canvas"
+        data-dragging={isDragging ? "true" : "false"}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          dragRef.current = null;
+          setIsDragging(false);
+        }}
+        onWheel={handleWheel}
+      />
+
+      {/* Center Reticle Crosshair (matches WorldMapCanvas.swift crosshair) */}
+      <svg className="hud-map-crosshair" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <line x1="32" y1="6" x2="32" y2="22" stroke="rgba(255,227,39,0.58)" strokeWidth="1.2" />
+        <line x1="32" y1="42" x2="32" y2="58" stroke="rgba(255,227,39,0.58)" strokeWidth="1.2" />
+        <line x1="6" y1="32" x2="22" y2="32" stroke="rgba(255,227,39,0.58)" strokeWidth="1.2" />
+        <line x1="42" y1="32" x2="58" y2="32" stroke="rgba(255,227,39,0.58)" strokeWidth="1.2" />
+        <circle cx="32" cy="32" r="2.2" fill="#ffe327" />
+      </svg>
+
+      {/* Top Map Header + Live Zoom Readout & Focused Region */}
       <div className="hud-map-header">
         <div>
           <div className="hud-map-kicker">AEGIS // WORLD MAP</div>
           <div className="hud-map-heading">MAP</div>
           <span className="hud-map-underline" />
         </div>
-        <div style={{ textAlign: "right" }}>
-          <div className="hud-map-kicker">ZOOM {zoom.toFixed(2)}×</div>
+        <div className="hud-map-readout" aria-live="polite">
+          <span className="hud-map-zoom-pill">{camera.zoom.toFixed(1)}×</span>
           <div className="hud-map-kicker" style={{ color: "var(--signal)" }}>
-            APAC · LAB-01
+            {focusedCountry ? `${focusedCountry.id} · ${focusedCountry.name.toUpperCase()}` : "GLOBAL OCEAN"}
           </div>
+          <div className="hud-map-kicker">{coordsLabel}</div>
         </div>
       </div>
 
-      <svg
-        className="hud-worldmap-svg"
-        viewBox="0 0 900 900"
-        fill="none"
-        aria-hidden="true"
-        style={{ transform: `scale(${zoom})` }}
-      >
-        <defs>
-          <linearGradient id="wmGold" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#eff452" />
-            <stop offset="52%" stopColor="#d9de32" />
-            <stop offset="100%" stopColor="#a7ae1e" />
-          </linearGradient>
-          <linearGradient id="wmExtrude" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#656b16" />
-            <stop offset="100%" stopColor="#25280a" />
-          </linearGradient>
-          <linearGradient id="wmBeam" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#fff44f" stopOpacity="0" />
-            <stop offset="68%" stopColor="#fff44f" stopOpacity="0.48" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.95" />
-          </linearGradient>
-          <pattern id="wmDots" width="22" height="22" patternUnits="userSpaceOnUse">
-            <circle cx="2" cy="2" r="1" fill="rgba(244,243,237,0.14)" />
-          </pattern>
-        </defs>
-
-        {/* Fine world map dotted ocean grid + lat/lon graticule */}
-        <rect x="0" y="0" width="900" height="900" fill="url(#wmDots)" opacity="0.65" />
-        <g stroke="rgba(244, 243, 237, 0.08)" strokeWidth="1.2">
-          <ellipse cx="450" cy="450" rx="390" ry="390" />
-          <ellipse cx="450" cy="450" rx="285" ry="285" strokeDasharray="4 10" />
-          <line x1="40" y1="290" x2="860" y2="290" />
-          <line x1="40" y1="450" x2="860" y2="450" />
-          <line x1="40" y1="610" x2="860" y2="610" />
-          <line x1="270" y1="40" x2="270" y2="860" />
-          <line x1="450" y1="40" x2="450" y2="860" />
-          <line x1="630" y1="40" x2="630" y2="860" />
-        </g>
-
-        {/* Global Dark Continental Landmasses (Americas, Europe, Africa, Eurasia, Australia) */}
-        <g fill="rgba(72, 77, 74, 0.78)" stroke="rgba(220, 224, 218, 0.34)" strokeWidth="1.6" strokeLinejoin="round">
-          {/* North America (left edge) */}
-          <path d="M24 220 L118 194 L184 236 L176 314 L126 368 L98 416 L46 392 L18 302 Z" />
-          {/* South America (lower left) */}
-          <path d="M126 462 L186 488 L208 564 L164 684 L122 668 L108 552 Z" />
-          {/* Europe */}
-          <path d="M262 214 L348 192 L410 218 L398 286 L332 308 L268 292 L248 250 Z" />
-          {/* Africa */}
-          <path d="M264 334 L362 326 L422 396 L396 544 L342 628 L294 556 L284 446 L246 392 Z" />
-          {/* Northern Eurasia / Siberia */}
-          <path d="M396 184 L558 164 L718 190 L792 256 L724 304 L596 296 L486 310 L404 278 Z" />
-          {/* India & South Asia */}
-          <path d="M432 384 L504 374 L538 456 L496 524 L452 468 Z" />
-          {/* Southeast Asia Mainland */}
-          <path d="M542 466 L608 468 L628 538 L586 588 L548 544 Z" />
-          {/* Maritime Southeast Asia / Indonesia & Philippines */}
-          <path d="M558 608 L636 626 L688 622 L726 640 L674 652 L592 644 Z" />
-          <path d="M676 522 L706 534 L700 574 L674 562 Z" />
-          {/* Japan & Korea */}
-          <path d="M726 356 L754 366 L748 414 L722 402 Z" />
-          <path d="M768 332 L796 358 L784 422 L758 414 L770 368 Z" />
-          {/* Australia (lower right) */}
-          <path d="M652 678 L758 666 L806 724 L768 784 L674 770 L640 722 Z" />
-        </g>
-
-        {/* 3D Extruded Dark-Olive Base of Highlighted Active Monitored Region (EndfieldHUD Relief Style) */}
-        <path
-          d="M424 348 L478 308 L556 302 L614 274 L674 242 L722 284 L714 348 L742 396 L718 456 L666 508 L596 524 L544 484 L486 476 L432 436 Z"
-          transform="translate(0, 18)"
-          fill="url(#wmExtrude)"
-        />
-
-        {/* Highlighted Glowing Signal-Yellow Active Region */}
-        <path
-          d="M424 348 L478 308 L556 302 L614 274 L674 242 L722 284 L714 348 L742 396 L718 456 L666 508 L596 524 L544 484 L486 476 L432 436 Z"
-          fill="url(#wmGold)"
-          stroke="#fbffaa"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-          style={{ filter: "drop-shadow(0 12px 28px rgba(229, 232, 59, 0.34))" }}
-        />
-
-        {/* Subtle Global Threat Telemetry Arcs connecting Monitored Nodes */}
-        <g stroke="#ffe327" strokeWidth="1.6" strokeDasharray="6 5" opacity="0.68">
-          <path d="M138 294 Q346 196 566 404" />
-          <path d="M332 258 Q464 252 624 446" />
-          <path d="M624 446 Q674 544 636 626" />
-        </g>
-
-        {/* Vertical Optical Light Beam + Crisp White Directional Pointer (Exact Reference Detail!) */}
-        <polygon points="602,162 630,162 638,448 614,448" fill="url(#wmBeam)" />
-        <polygon points="626,422 646,458 626,448 608,460" fill="#ffffff" stroke="#1a1d17" strokeWidth="2.4" />
-
-        {/* Monitored Lab Node Beacons inside Highlighted Sector */}
-        <g>
-          <circle cx="554" cy="402" r="16" stroke="#1a1d17" strokeWidth="1.8" strokeDasharray="3 3" opacity="0.65" />
-          <circle cx="554" cy="402" r="7" fill="#46c978" stroke="#1a1d17" strokeWidth="2.2" />
-          <circle cx="672" cy="368" r="14" stroke="#1a1d17" strokeWidth="1.6" strokeDasharray="3 3" opacity="0.6" />
-          <circle cx="672" cy="368" r="6.5" fill="#46c978" stroke="#1a1d17" strokeWidth="2.2" />
-          <circle cx="678" cy="436" r="18" stroke="#ff5c5c" strokeWidth="2" opacity="0.72" />
-          <circle cx="678" cy="436" r="6.5" fill="#ff5c5c" stroke="#1a1d17" strokeWidth="2.2" />
-        </g>
-
-        {/* Lower Dark Radar Hub Marker (Matching reference dark circular white-bolt pin) */}
-        <g transform="translate(588, 594)">
-          <circle r="22" fill="#16181a" stroke="rgba(244,243,237,0.45)" strokeWidth="2" />
-          <path d="M2-10L-7 2h6l-2 9 9-12h-6l2-9z" fill="#f6f5ef" />
-        </g>
-      </svg>
-
-      {/* Interactive Zoom Controls (+ / - / Reset) on Left Rim of World Map */}
+      {/* Left Rim Zoom Stack (+ / - / Reset) */}
       <div className="hud-map-zoom" role="group" aria-label="Map zoom controls">
-        <button
-          type="button"
-          aria-label="Zoom in world map"
-          onClick={() => setZoomIdx((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
-        >
+        <button type="button" aria-label="Zoom in world map" onClick={() => zoomBy(1.45)}>
           +
         </button>
-        <button
-          type="button"
-          aria-label="Zoom out world map"
-          onClick={() => setZoomIdx((i) => Math.max(0, i - 1))}
-        >
+        <button type="button" aria-label="Zoom out world map" onClick={() => zoomBy(1 / 1.45)}>
           −
         </button>
-        <button type="button" aria-label="Reset world map zoom" onClick={() => setZoomIdx(0)}>
+        <button
+          type="button"
+          aria-label="Reset world map zoom"
+          onClick={() => {
+            setPresetIdx(0);
+            setCamera(DEFAULT_WORLD_CAMERA);
+          }}
+        >
           ◎
         </button>
       </div>
+
+      {/* Right Rim Sector Cycle Button (matches WorldMapCanvas right-rim circular pin control) */}
+      <button
+        type="button"
+        className="hud-map-sector-btn"
+        aria-label={`Jump to next global sector (${SECTOR_PRESETS[(presetIdx + 1) % SECTOR_PRESETS.length].label})`}
+        title={`Switch sector: ${SECTOR_PRESETS[(presetIdx + 1) % SECTOR_PRESETS.length].label}`}
+        onClick={cyclePreset}
+      >
+        <span className="hud-map-sector-dot" aria-hidden="true" />
+      </button>
     </div>
   );
 }
