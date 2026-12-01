@@ -1,9 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/security/ThemeProvider";
 import { SpatialProvider } from "@/components/spatial/SpatialProvider";
 import { OverviewHud } from "@/features/overview/OverviewHud";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() })
+}));
 
 function renderWatchHud() {
   return render(
