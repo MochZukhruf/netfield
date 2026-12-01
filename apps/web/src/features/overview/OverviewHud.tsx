@@ -88,7 +88,10 @@ export function OverviewHud() {
           </span>
           <b>01</b>
         </div>
-        <HudBottomArc />
+        <HudBottomArc
+          spatialOff={snapshot.mode === "off"}
+          onToggleFlat={() => setMode(snapshot.mode === "off" ? "auto" : "off")}
+        />
       </SpatialStage>
 
       <footer className="hud-footer">

@@ -66,14 +66,14 @@ export function HudTopHeader({
     <header className="hud-header">
       <nav className="hud-shortcuts" aria-label="Console shortcuts">
         <Link href="/settings" className="hud-shortcut hud-gear" aria-label="Console settings">
-          <HudGlyph name="settings" />
+          <span className="hud-shortcut-sprite hud-sprite-option" aria-hidden="true" />
         </Link>
         <button className="hud-shortcut" onClick={() => onSelectTab("events")} aria-label="View event feed">
-          <HudGlyph name="mail" />
+          <span className="hud-shortcut-sprite hud-sprite-mail" aria-hidden="true" />
           <i className="hud-pip" aria-hidden="true" />
         </button>
         <button className="hud-shortcut" onClick={() => onSelectTab("security")} aria-label="View security information">
-          <HudGlyph name="warning" />
+          <span className="hud-shortcut-sprite hud-sprite-notice" aria-hidden="true" />
         </button>
       </nav>
 
@@ -91,7 +91,7 @@ export function HudTopHeader({
       </div>
 
       <button className="hud-auth" onClick={() => onSelectTab("events")}>
-        <HudGlyph name="shield" /> {authFailures}
+        <span className="hud-auth-bolt" aria-hidden="true" /> {authFailures}
         <small>/{totalEvents} auth fail</small> <b aria-hidden="true">+</b>
       </button>
 

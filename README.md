@@ -70,11 +70,12 @@ PostgreSQL is exposed **only** on `127.0.0.1:5432` and memory limits are capped 
 - **Physical Gyro / iPad Gate:** Hardware `DeviceOrientationEvent` tilt, screen rotation correction, and `requestPermission()` flow are implemented and unit-tested with simulated events, but **real iPad Safari/PWA testing over HTTPS is pending hardware verification**.
 - No real containment or remote shell capabilities exist.
 
-## Map Data Attribution
+## Asset & Map Data Attribution
 
 - **Country Outlines:** Derived from [Natural Earth 1:10m Admin 0 Countries](https://www.naturalearthdata.com/about/terms-of-use/) (Public Domain), with China's administrative outline derived from [WGII](https://github.com/occultskyrong/wgii) / [AMap](https://lbs.amap.com/) (WGS84).
 - **Elevation & Bathymetry Contours:** Simplified derivative of NOAA NCEI's [ETOPO 2022 Global Relief Model](https://doi.org/10.25921/fd45-gt74) (CC0-1.0).
-- **HUD Interaction Reference:** Mathematical Hermite slant curves and clock instrument layout concepts inspired by [EndfieldHUD](https://github.com/DDDuoDuo/EndfieldHUD) (MIT); no third-party copyrighted game artwork or fonts are bundled.
+- **Typography:** HarmonyOS Sans 1.0 (`apps/web/public/fonts/`), Copyright Huawei Device Co., Ltd., distributed unmodified with `HarmonyOS-Sans-LICENSE.txt`.
+- **Watch HUD Visual Assets:** Derived from [EndfieldHUD](https://github.com/DDDuoDuo/EndfieldHUD) (MIT code/curves; extracted *Arknights: Endfield* Watch UI sprites in `apps/web/public/hud-assets/` remain the property of HYPERGRYPH and are excluded from the Apache-2.0 license).
 
 ## License
 

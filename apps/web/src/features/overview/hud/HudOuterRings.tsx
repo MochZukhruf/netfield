@@ -6,38 +6,42 @@ const conduits = [
   "M1168 232 Q1196 188 1244 156"
 ];
 
+/**
+ * Authentic EndfieldHUD concentric watch rings & FX layers decoded from WatchSource textures:
+ * ui_out_ring, ui_main_loop_bg, ui_mid_ring, ui_out1_ring, ui_triangle_fx, ui_plus_fx,
+ * plus ribbon-bus connector cables linking the 4 left wing plates into the center bezel.
+ */
 export function HudOuterRings() {
   return (
-    <svg className="hud-rings" viewBox="0 0 1600 900" preserveAspectRatio="none" fill="none" aria-hidden="true">
-      {/* Outer perimeter faint halo */}
-      <ellipse cx="800" cy="462" rx="760" ry="670" stroke="#f0efe7" strokeOpacity=".15" />
-      {/* Center lens outer bezel ring */}
-      <ellipse cx="800" cy="462" rx="420" ry="420" stroke="#141612" strokeWidth="28" />
-      <ellipse cx="800" cy="462" rx="406" ry="406" stroke="#c8b048" strokeWidth="1.5" />
-      <ellipse
-        cx="800"
-        cy="462"
-        rx="413"
-        ry="413"
-        pathLength="1000"
-        stroke="#ecebe4"
-        strokeWidth="6"
-        strokeDasharray="66 12 38 98 46 186 78 10 72 232 54 108"
-        transform="rotate(-2 800 462)"
-      />
-      {/* Hollow yellow 12-o'clock pointer triangle */}
-      <polygon points="800,56 788,76 812,76" fill="rgba(255,227,39,0.12)" stroke="#ffe327" strokeWidth="1.8" />
-      {/* Parallel ribbon-bus connector wires linking left sectors into center bezel */}
-      <g stroke="#e4e2da" strokeWidth="1.5" opacity=".72">
-        {conduits.map((d) =>
-          [0, 3.2, 6.4, 9.6].map((dy) => <path key={d + dy} d={d} transform={`translate(0 ${dy})`} />)
-        )}
-      </g>
-      {/* Crisp '+' technical crosshairs */}
-      <g stroke="#f0f0e7" strokeWidth="1.4" opacity=".8">
-        <path d="m346 42 14 12m-6-18 3 20m-15-8 23-2M1182 508l12 10m-5-15 3 19m-14-8 23-2" />
-      </g>
-      <path d="m1222 574 15-34-6 46Z" stroke="#e5cc4e" strokeWidth="2" />
-    </svg>
+    <div className="hud-rings-stage" aria-hidden="true">
+      {/* Giant outer perimeter halo ring (ui_out_ring.png) */}
+      <span className="hud-sprite hud-ring-out" />
+      {/* Asymmetric thick dark watch bezel (ui_main_loop_bg.png) */}
+      <span className="hud-sprite hud-ring-loop-bg" />
+      {/* Segmented tactical tick ring surrounding center lens (ui_mid_ring.png) */}
+      <span className="hud-sprite hud-ring-mid" />
+      {/* Secondary inner technical ring (ui_out1_ring.png) */}
+      <span className="hud-sprite hud-ring-out1" />
+      {/* Left/Right inner curved rim accents (deco_inring01_1.png) */}
+      <span className="hud-sprite hud-ring-in-left" />
+      <span className="hud-sprite hud-ring-in-right" />
+      {/* Floating tactical triangles (ui_triangle_fx.png) */}
+      <span className="hud-sprite hud-fx-tri-top" />
+      <span className="hud-sprite hud-fx-tri-right" />
+      {/* Floating calibration crosshairs (ui_plus_fx.png) */}
+      <span className="hud-sprite hud-fx-plus-tl" />
+      <span className="hud-sprite hud-fx-plus-tr" />
+      <span className="hud-sprite hud-fx-plus-br" />
+      <span className="hud-sprite hud-fx-plus-bl" />
+
+      {/* Parallel ribbon-bus connector cables */}
+      <svg className="hud-rings" viewBox="0 0 1600 900" preserveAspectRatio="none" fill="none">
+        <g stroke="#e4e2da" strokeWidth="1.5" opacity=".72">
+          {conduits.map((d) =>
+            [0, 3.2, 6.4, 9.6].map((dy) => <path key={d + dy} d={d} transform={`translate(0 ${dy})`} />)
+          )}
+        </g>
+      </svg>
+    </div>
   );
 }

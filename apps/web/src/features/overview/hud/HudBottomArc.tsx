@@ -1,64 +1,45 @@
 "use client";
 
-import type { MouseEvent } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-const DEG = Math.PI / 180;
-
-function polar(cx: number, cy: number, r: number, deg: number) {
-  return {
-    x: Number((cx + r * Math.cos(deg * DEG)).toFixed(2)),
-    y: Number((cy + r * Math.sin(deg * DEG)).toFixed(2))
-  };
+interface HudBottomArcProps {
+  spatialOff?: boolean;
+  onToggleFlat?: () => void;
 }
 
-/**
- * Generates an exact circular annular sector path hugging the bottom curve of the 1000x1000 lens.
- */
-function arcSector(cx: number, cy: number, rIn: number, rOut: number, startDeg: number, endDeg: number): string {
-  const os = polar(cx, cy, rOut, startDeg);
-  const oe = polar(cx, cy, rOut, endDeg);
-  const ie = polar(cx, cy, rIn, endDeg);
-  const is = polar(cx, cy, rIn, startDeg);
-  return `M ${os.x} ${os.y} A ${rOut} ${rOut} 0 0 1 ${oe.x} ${oe.y} L ${ie.x} ${ie.y} A ${rIn} ${rIn} 0 0 0 ${is.x} ${is.y} Z`;
-}
-
-function bottomRimArc(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
-  const s = polar(cx, cy, r, startDeg);
-  const e = polar(cx, cy, r, endDeg);
-  return `M ${s.x} ${s.y} A ${r} ${r} 0 0 1 ${e.x} ${e.y}`;
-}
-
-export function HudBottomArc() {
-  const router = useRouter();
-
-  // Concentric with the 1000x1000 circular lens (cx=500, cy=500, R_lens=500)
-  // Left curved gold sector: 91.2 deg -> 128 deg | Right curved gold sector: 52 deg -> 88.8 deg
-  const leftPath = arcSector(500, 500, 386, 488, 91.2, 128);
-  const rightPath = arcSector(500, 500, 386, 488, 52, 88.8);
-  const leftGlowEdge = bottomRimArc(500, 500, 476, 92.5, 126.5);
-  const rightGlowEdge = bottomRimArc(500, 500, 476, 53.5, 87.5);
-  const leftLabel = polar(500, 500, 434, 108.5);
-  const rightLabel = polar(500, 500, 434, 71.5);
-
-  const handleNav = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    router.push(href);
-  };
-
+export function HudBottomArc({ spatialOff = false, onToggleFlat }: HudBottomArcProps) {
   return (
     <>
-      {/* Bottom-Left Operator Profile Card */}
+      {/* Bottom-Left Red Power / Flat-Mode Orb (exact quit_icon.png + quit_icon_bg.png) */}
+      {onToggleFlat && (
+        <button
+          type="button"
+          className="hud-quit-orb"
+          data-flat={spatialOff ? "true" : "false"}
+          aria-label={spatialOff ? "Resume watch motion" : "Pause watch motion"}
+          title={spatialOff ? "Resume spatial watch tilt" : "Switch to flat mode"}
+          onClick={onToggleFlat}
+        >
+          <span className="hud-quit-bg" aria-hidden="true" />
+          <span className="hud-quit-glyph" aria-hidden="true" />
+        </button>
+      )}
+
+      {/* Bottom-Left Operator Profile Card (exact business_card_topic_bp_1_3.png + icon_user_avatar_frame_bp_1.png) */}
       <div className="hud-profile" aria-label="Operator profile status">
-        <span className="hud-portrait" aria-hidden="true" />
+        <span className="hud-profile-backdrop" aria-hidden="true" />
+        <span className="hud-portrait-wrap" aria-hidden="true">
+          <span className="hud-portrait" />
+          <span className="hud-portrait-frame" />
+        </span>
         <div className="hud-profile-details">
           <strong>Lab Operator</strong>
           <div className="hud-profile-level">
-            <b>01</b>
+            <b>60</b>
             <span>
-              Access profile
+              Authority
               <br />
-              <em>Demo analyst</em>
+              <em>MAX · DEMO</em>
             </span>
           </div>
           <small>UID: AEGIS-LAB-01</small>
@@ -68,65 +49,33 @@ export function HudBottomArc() {
         </span>
       </div>
 
-      {/* Lower Curved Gold Quick-Action Arc following the EXACT Circular Lens Contour */}
+      {/* Lower Curved Gold Quick-Action Arc using EXACT WatchSource plates (watchfactory_bg.png & watchfactory_r_bg.png) */}
       <nav className="hud-gold-arc" aria-label="Bottom quick action arc">
-        <svg className="hud-gold-svg" viewBox="0 0 1000 1000" fill="none">
-          <defs>
-            <pattern id="hudLowerHatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-              <line x1="0" y1="0" x2="0" y2="12" stroke="rgba(255,255,220,0.16)" strokeWidth="1.5" />
-            </pattern>
-            <linearGradient id="hudLowerGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(164, 146, 38, 0.8)" />
-              <stop offset="68%" stopColor="rgba(202, 182, 42, 0.92)" />
-              <stop offset="100%" stopColor="rgba(248, 224, 52, 0.98)" />
-            </linearGradient>
-          </defs>
+        <span className="hud-gold-underlay" aria-hidden="true" />
 
-          {/* Left Curved Gold Tab: Event Log */}
-          <a href="/events" aria-label="Event Log" className="hud-gold-sector" onClick={handleNav("/events")}>
-            <path d={leftPath} fill="url(#hudLowerGoldGrad)" stroke="#ffe33c" strokeWidth="3" />
-            <path d={leftPath} fill="url(#hudLowerHatch)" pointerEvents="none" />
-            <path d={leftGlowEdge} stroke="#fff366" strokeWidth="12" strokeLinecap="round" pointerEvents="none" />
-            <g transform={`translate(${leftLabel.x - 102}, ${leftLabel.y - 22})`} stroke="#fffef5" strokeWidth="4.2" fill="none">
-              <rect x="2" y="4" width="32" height="28" rx="3" />
-              <path d="M10 14l6 5-6 5M19 24h9" />
-            </g>
-            <text x={leftLabel.x + 12} y={leftLabel.y + 4} textAnchor="middle">
-              Event Log
-            </text>
-          </a>
+        <Link href="/events" aria-label="Event Log" className="hud-gold-tab hud-gold-tab-left">
+          <span className="hud-gold-plate" aria-hidden="true" />
+          <span className="hud-gold-tab-inner">
+            <span className="hud-gold-icon hud-gold-icon-left" aria-hidden="true" />
+            <span>Event Log</span>
+          </span>
+        </Link>
 
-          {/* Right Curved Gold Tab: Activity */}
-          <a href="/settings" aria-label="Activity" className="hud-gold-sector" onClick={handleNav("/settings")}>
-            <path d={rightPath} fill="url(#hudLowerGoldGrad)" stroke="#ffe33c" strokeWidth="3" />
-            <path d={rightPath} fill="url(#hudLowerHatch)" pointerEvents="none" />
-            <path d={rightGlowEdge} stroke="#fff366" strokeWidth="12" strokeLinecap="round" pointerEvents="none" />
-            <g transform={`translate(${rightLabel.x + 56}, ${rightLabel.y - 22})`} stroke="#fffef5" strokeWidth="4.2" fill="none">
-              <path d="M2 30l10-10 8 6 14-16" />
-              <path d="M24 10h10v10" />
-            </g>
-            <text x={rightLabel.x - 12} y={rightLabel.y + 4} textAnchor="middle">
-              Activity
-            </text>
-          </a>
+        <Link href="/settings" aria-label="Activity" className="hud-gold-tab hud-gold-tab-right">
+          <span className="hud-gold-plate" aria-hidden="true" />
+          <span className="hud-gold-tab-inner">
+            <span>Activity</span>
+            <span className="hud-gold-icon hud-gold-icon-right" aria-hidden="true" />
+          </span>
+        </Link>
 
-          {/* Iconic Orange Diamond Pip at the Top-Center Notch between the two Gold Tabs */}
-          <rect
-            x="488"
-            y="876"
-            width="24"
-            height="24"
-            fill="#ff8c1a"
-            stroke="#3a240e"
-            strokeWidth="3.5"
-            transform="rotate(45 500 888)"
-            pointerEvents="none"
-          />
-        </svg>
+        <i className="hud-gold-notch-pip" aria-hidden="true" />
       </nav>
 
+      {/* Lower Center AEGIS Wordmark backed by official ui_main_menu_logo_bloom.png */}
       <div className="hud-wordmark" aria-hidden="true">
-        AEGIS
+        <span className="hud-wordmark-bloom" />
+        <span>AEGIS</span>
       </div>
     </>
   );

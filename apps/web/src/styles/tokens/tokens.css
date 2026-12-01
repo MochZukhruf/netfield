@@ -109,9 +109,38 @@
   --aegis-status-err: #b51d1d;
 }
 
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("/fonts/HarmonyOS_Sans_Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("/fonts/HarmonyOS_Sans_Medium.ttf") format("truetype");
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("/fonts/HarmonyOS_Sans_Bold.ttf") format("truetype");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("/fonts/HarmonyOS_Sans_Black.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --aegis-font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --aegis-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+  --aegis-font-sans: "HarmonyOS Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --aegis-font-mono: "HarmonyOS Sans", "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
 
   --aegis-clip-panel: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
   --aegis-clip-tile: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);

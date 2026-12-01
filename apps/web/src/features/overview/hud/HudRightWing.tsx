@@ -35,12 +35,14 @@ export function HudRightWing({ rows }: { rows: WorkspaceDefinition[][] }) {
             }}
           >
             {pair.map((ws) => (
-              <Link key={ws.code} href={ws.href} className="hud-glass hud-module" title={ws.subtitle}>
-                <span className="hud-card-face">
-                  <span className="hud-card-inner">
-                    <HudGlyph name={ws.icon} />
-                    <span>{ws.title}</span>
-                  </span>
+              <Link key={ws.code} href={ws.href} className="hud-module" title={ws.subtitle}>
+                {/* Ghosted back-plate + crisp micro-grid front tile (button_bg01.png) + hover bloom (aim_button_bg01.png) */}
+                <span className="hud-module-ghost" aria-hidden="true" />
+                <span className="hud-module-plate" aria-hidden="true" />
+                <span className="hud-module-aim" aria-hidden="true" />
+                <span className="hud-module-content">
+                  <HudGlyph name={ws.icon} />
+                  <span>{ws.title}</span>
                 </span>
                 {ws.status === "ACTIVE" && <i className="hud-pip" aria-hidden="true" />}
               </Link>
