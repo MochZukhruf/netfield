@@ -1,14 +1,14 @@
 /**
- * Shared polar geometry for the 960x720 concentric EndfieldHUD-style circular interface.
+ * Shared polar geometry for the 1040x760 concentric EndfieldHUD-style circular interface.
  * Angle convention: 0 deg = 3 o'clock, 90 deg = 6 o'clock (bottom),
  * 180 deg = 9 o'clock (left), 270 deg = 12 o'clock (top).
  */
 
-export const HUD_WIDTH = 960;
-export const HUD_HEIGHT = 720;
-export const HUD_CX = 480;
-export const HUD_CY = 360;
-export const LENS_RADIUS = 212;
+export const HUD_WIDTH = 1040;
+export const HUD_HEIGHT = 760;
+export const HUD_CX = 520;
+export const HUD_CY = 382;
+export const LENS_RADIUS = 224;
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -26,8 +26,7 @@ export function polarToCartesian(cx: number, cy: number, radius: number, angleDe
 }
 
 /**
- * Generates an SVG path for a curved annular ring sector with smooth rounded corners
- * (quadratic corner fillets at all 4 vertices for a true machined acrylic-glass Endfield feel).
+ * Generates an SVG path for a curved annular ring sector with smooth machined corner fillets.
  */
 export function roundedAnnularSectorPath(
   cx: number,
@@ -36,7 +35,7 @@ export function roundedAnnularSectorPath(
   rOuter: number,
   startDeg: number,
   endDeg: number,
-  cornerRadius = 7
+  cornerRadius = 8
 ): string {
   const cr = Math.min(cornerRadius, (rOuter - rInner) * 0.35);
   const outerPadDeg = (cr / rOuter) * (180 / Math.PI);
@@ -74,9 +73,6 @@ export function roundedAnnularSectorPath(
   ].join(" ");
 }
 
-/**
- * Generates an exact sharp annular sector path (used for swept background wing frames).
- */
 export function annularSectorPath(
   cx: number,
   cy: number,
@@ -100,9 +96,6 @@ export function annularSectorPath(
   ].join(" ");
 }
 
-/**
- * Generates a single circular arc stroke path from startDeg to endDeg.
- */
 export function arcStrokePath(
   cx: number,
   cy: number,

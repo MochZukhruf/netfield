@@ -112,11 +112,12 @@ select {
   align-items: center;
   justify-content: center;
   padding: 0;
-  background: radial-gradient(circle at 50% 50%, #1d1f21 0%, #121315 62%, #0c0d0f 100%);
+  background:
+    radial-gradient(circle at 46% 48%, rgba(56, 62, 54, 0.34) 0%, rgba(22, 24, 25, 0.94) 56%, #0c0d0f 100%);
 }
 
 [data-theme="light"] .aegis-main-watch {
-  background: radial-gradient(circle at 50% 50%, #eceee9 0%, #d8dcd6 66%, #c7ccc6 100%);
+  background: radial-gradient(circle at 48% 50%, #f0f2ed 0%, #d9ddd7 64%, #c4c9c3 100%);
 }
 
 /* ==========================================================================
@@ -217,11 +218,13 @@ select {
 .aegis-sev-info { color: var(--aegis-sev-info); background: var(--aegis-sev-info-bg); }
 
 /* ==========================================================================
-   PRECISION 960x720 CONCENTRIC ENDFIELDHUD RADIAL INTERFACE (UI-02..UI-07)
+   PRECISION 1040x760 TILTED HOLOGRAPHIC ENDFIELD WATCH HUD (UI-02..UI-07)
+   Permanent resting holographic tilt (rotateX 4deg, rotateY 7deg, rotateZ -3.5deg)
+   + dynamic cursor/gyro parallax layered on top; flattens cleanly in FLAT mode!
    ========================================================================== */
 .spatial-stage-viewport {
-  perspective: 1240px;
-  perspective-origin: 50% 50%;
+  perspective: 1320px;
+  perspective-origin: 48% 48%;
   position: relative;
   width: 100%;
   min-height: 100dvh;
@@ -229,16 +232,19 @@ select {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 8px;
   overflow: hidden;
 }
 
 .spatial-stage-scene {
   position: relative;
-  width: 960px;
-  height: 720px;
+  width: 1040px;
+  height: 760px;
   transform-style: preserve-3d;
-  transform: rotateX(var(--spatial-rx)) rotateY(var(--spatial-ry));
+  transform:
+    rotateX(calc(4.5deg + var(--spatial-rx)))
+    rotateY(calc(7.5deg + var(--spatial-ry)))
+    rotateZ(-3.5deg);
   will-change: transform;
   flex-shrink: 0;
 }
@@ -261,8 +267,8 @@ select {
 }
 
 .hud-svg-canvas {
-  width: 960px;
-  height: 720px;
+  width: 1040px;
+  height: 760px;
   overflow: visible;
   display: block;
 }
@@ -273,8 +279,8 @@ select {
 }
 
 .hud-spin-slow {
-  transform-origin: 480px 360px;
-  animation: hud-orbit-spin 130s linear infinite;
+  transform-origin: 520px 382px;
+  animation: hud-orbit-spin 140s linear infinite;
 }
 
 /* Interactive Curved SVG Annular Sectors (Left 4 Tabs + Bottom 2 Gold Tabs) */
@@ -285,44 +291,44 @@ select {
 }
 
 .hud-sector-shape {
-  transition: fill 140ms ease, stroke 140ms ease, filter 140ms ease;
+  transition: fill 150ms ease, stroke 150ms ease, filter 150ms ease;
 }
 
-.hud-sector-group:hover .hud-sector-shape,
-.hud-sector-group:focus-visible .hud-sector-shape {
-  filter: brightness(1.08) drop-shadow(0 0 12px rgba(229, 232, 59, 0.35));
-}
-
+/* Idle Left Sector: Crisp Pearl-Silver Frosted Acrylic */
 .hud-sector-left-idle {
   fill: url(#hudSilverGrad);
-  stroke: rgba(255, 255, 255, 0.78);
-  stroke-width: 1.25;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 1.3;
 }
 
-.hud-sector-left-active {
-  fill: url(#hudYellowGrad);
+/* Active / Hover Left Sector: Pure Luminous White + Warm Yellow-Gold Outer Bloom (Exact EndfieldHUD!) */
+.hud-sector-left-active,
+.hud-sector-group:hover .hud-sector-left-idle,
+.hud-sector-group:focus-visible .hud-sector-left-idle {
+  fill: url(#hudActivePearlGrad);
   stroke: #ffffff;
-  stroke-width: 1.6;
-  filter: drop-shadow(0 0 14px rgba(229, 232, 59, 0.4));
+  stroke-width: 1.9;
+  filter: drop-shadow(0 0 18px rgba(229, 232, 59, 0.72));
 }
 
 .hud-sector-bottom-gold {
   fill: url(#hudGoldTabGrad);
-  stroke: rgba(255, 255, 235, 0.5);
-  stroke-width: 1.25;
+  stroke: rgba(235, 232, 130, 0.65);
+  stroke-width: 1.3;
 }
 
 .hud-sector-group:hover .hud-sector-bottom-gold,
 .hud-sector-group:focus-visible .hud-sector-bottom-gold {
   fill: url(#hudGoldHoverGrad);
   stroke: #ffffff;
+  filter: drop-shadow(0 0 16px rgba(229, 232, 59, 0.55));
 }
 
 .hud-sector-label {
   font-family: var(--aegis-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  fill: #151819;
+  fill: #141718;
   letter-spacing: 0.03em;
   pointer-events: none;
   user-select: none;
@@ -330,30 +336,30 @@ select {
 
 .hud-gold-label {
   font-family: var(--aegis-font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   fill: #ffffff;
   letter-spacing: 0.04em;
   pointer-events: none;
   user-select: none;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
 }
 
-/* TOP HEADER ELEMENTS (Cleanly positioned along top arc, zero collisions) */
+/* TOP HEADER ELEMENTS (Hazard Strips + Counter Pill + Clock Card) */
 .hud-top-brand {
   position: absolute;
-  top: 70px;
+  top: 72px;
   left: 204px;
   pointer-events: auto;
 }
 
 .hud-brand-word {
   font-family: var(--aegis-font-mono);
-  font-size: 16.5px;
+  font-size: 18px;
   font-weight: 900;
   letter-spacing: 0.14em;
   color: var(--aegis-ink-primary);
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 .hud-brand-sub {
@@ -364,65 +370,60 @@ select {
   margin-top: 2px;
 }
 
-.hud-brand-stats {
-  margin-top: 9px;
+/* Angled dark hazard-strip warning pills (exact top-left EndfieldHUD detail) */
+.hud-hazard-stack {
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-family: var(--aegis-font-mono);
-  font-size: 8.5px;
-  color: var(--aegis-ink-secondary);
+  gap: 5px;
 }
 
-.hud-brand-stat-line {
-  display: flex;
+.hud-hazard-pill {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 3px 8px 3px 6px;
+  background: rgba(18, 20, 22, 0.88);
+  border: 1px solid rgba(255, 148, 48, 0.42);
+  border-left: 3px solid #ff8c2a;
+  font-family: var(--aegis-font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #f0f2ee;
+  letter-spacing: 0.06em;
+  width: fit-content;
 }
 
-.hud-micro-bar {
-  width: 34px;
-  height: 4px;
-  background: rgba(245, 245, 240, 0.14);
-  border-radius: 2px;
-  overflow: hidden;
-  display: inline-block;
-}
-
-.hud-micro-bar-fill {
-  display: block;
-  height: 100%;
-  background: var(--aegis-accent);
-}
-
-.hud-micro-bar-warn {
-  background: var(--aegis-sev-high);
+.hud-hazard-x {
+  margin-left: 4px;
+  color: rgba(245, 245, 240, 0.48);
+  font-size: 8px;
 }
 
 .hud-counter-pill {
   position: absolute;
   top: 66px;
-  left: 516px;
+  left: 556px;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   padding: 4px 14px 4px 6px;
   border-radius: 999px;
-  background: rgba(34, 37, 40, 0.85);
-  border: 1px solid rgba(245, 245, 240, 0.26);
+  background: rgba(34, 38, 40, 0.86);
+  border: 1px solid rgba(245, 245, 240, 0.28);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   font-family: var(--aegis-font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   color: #f5f5f0;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
 }
 
 .hud-counter-badge {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: #f5f5f0;
   color: #151819;
@@ -431,30 +432,29 @@ select {
   justify-content: center;
 }
 
-/* TOP-RIGHT FLOATING CLOCK CARD (Exact EndfieldHUD yellow-header dark card + signal bars) */
+/* TOP-RIGHT FLOATING CLOCK CARD */
 .hud-clock-widget {
   position: absolute;
   top: 98px;
-  left: 668px;
-  width: 182px;
+  left: 724px;
+  width: 190px;
   pointer-events: auto;
   border-radius: 8px;
-  border: 1px solid rgba(229, 232, 59, 0.5);
-  background: rgba(16, 18, 20, 0.92);
+  border: 1px solid rgba(229, 232, 59, 0.58);
+  background: rgba(15, 17, 19, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 6px 10px 7px;
-  transform: rotate(-2deg);
+  padding: 7px 10px 8px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 14px 32px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 16px 36px rgba(0, 0, 0, 0.56);
 }
 
 .hud-clock-bar {
   background: var(--aegis-accent);
   color: #141718;
   font-family: var(--aegis-font-mono);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.08em;
   padding: 2px 7px;
@@ -474,7 +474,7 @@ select {
 
 .hud-clock-digits {
   font-family: var(--aegis-font-mono);
-  font-size: 21px;
+  font-size: 23px;
   font-weight: 800;
   letter-spacing: 0.05em;
   line-height: 1;
@@ -483,8 +483,8 @@ select {
 .hud-signal-bars {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
-  height: 14px;
+  gap: 2.5px;
+  height: 15px;
 }
 
 .hud-signal-bars span {
@@ -495,7 +495,7 @@ select {
 .hud-clock-divider {
   margin-top: 6px;
   height: 1px;
-  background: linear-gradient(to right, rgba(229, 232, 59, 0.45), rgba(245, 245, 240, 0.12));
+  background: linear-gradient(to right, rgba(229, 232, 59, 0.55), rgba(245, 245, 240, 0.12));
 }
 
 .hud-clock-sub {
@@ -504,23 +504,23 @@ select {
   justify-content: space-between;
   font-family: var(--aegis-font-mono);
   font-size: 7.5px;
-  color: #aeb6b0;
+  color: #b4bcb6;
 }
 
-/* CENTERPIECE: 424px CIRCULAR TACTICAL LENS (Optical sheen + inner dots, zero clipping) */
+/* CENTERPIECE: 448px FULL-BLEED TOPOGRAPHIC CIRCULAR LENS */
 .hud-center-lens {
   position: absolute;
-  top: 148px;
-  left: 268px;
-  width: 424px;
-  height: 424px;
+  top: 158px;
+  left: 296px;
+  width: 448px;
+  height: 448px;
   border-radius: 50%;
-  border: 1.5px solid rgba(245, 245, 240, 0.38);
-  background: radial-gradient(circle at 50% 46%, #24282b 0%, #141719 64%, #0c0e10 100%);
+  border: 2px solid rgba(245, 245, 240, 0.42);
+  background: radial-gradient(circle at 50% 45%, #282c2f 0%, #15181a 68%, #0c0e10 100%);
   box-shadow:
     inset 0 0 0 8px rgba(245, 245, 240, 0.05),
-    inset 0 0 46px rgba(0, 0, 0, 0.76),
-    0 24px 64px rgba(0, 0, 0, 0.6);
+    inset 0 0 54px rgba(0, 0, 0, 0.78),
+    0 28px 72px rgba(0, 0, 0, 0.65);
   overflow: hidden;
   color: #f5f5f0;
   pointer-events: auto;
@@ -529,19 +529,9 @@ select {
 .hud-lens-sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 34%, transparent 56%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 32%, transparent 55%);
   pointer-events: none;
-}
-
-@keyframes hud-map-scan {
-  0% { transform: translateX(0); opacity: 0; }
-  12% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { transform: translateX(260px); opacity: 0; }
-}
-
-.hud-map-sweep {
-  animation: hud-map-scan 6.5s linear infinite;
+  z-index: 3;
 }
 
 .hud-lens-inner {
@@ -551,7 +541,7 @@ select {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 50px 54px 36px;
+  padding: 50px 58px 56px;
 }
 
 .hud-lens-header {
@@ -559,27 +549,27 @@ select {
   align-items: flex-start;
   justify-content: space-between;
   position: relative;
-  z-index: 2;
+  z-index: 4;
 }
 
 .hud-lens-eyebrow {
   font-family: var(--aegis-font-mono);
   font-size: 8px;
   letter-spacing: 0.14em;
-  color: rgba(245, 245, 240, 0.52);
+  color: rgba(245, 245, 240, 0.56);
 }
 
 .hud-lens-title {
   font-family: var(--aegis-font-mono);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
   line-height: 1.15;
 }
 
 .hud-lens-body {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -590,31 +580,58 @@ select {
 
 .hud-lens-footer {
   position: relative;
-  z-index: 2;
-  display: flex;
+  z-index: 4;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
   gap: 14px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(14, 16, 18, 0.72);
+  border: 1px solid rgba(245, 245, 240, 0.18);
   font-family: var(--aegis-font-mono);
-  font-size: 9.5px;
-  color: rgba(245, 245, 240, 0.85);
+  font-size: 10px;
+  color: rgba(245, 245, 240, 0.92);
 }
 
-/* RIGHT CURVED WING: Glossy Frosted-Acrylic 2x5 Tiles with Specular Top Edge */
+/* Map zoom +/- mini pillar inside left rim of circle (exact reference detail!) */
+.hud-map-zoom-pill {
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 4px;
+  border-radius: 4px;
+  background: rgba(16, 18, 20, 0.78);
+  border: 1px solid rgba(245, 245, 240, 0.24);
+  font-family: var(--aegis-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #f5f5f0;
+}
+
+/* RIGHT CURVED WING: Larger 68x66 Frosted-Acrylic Tiles + Orange Diamond Pips */
 .hud-right-tile-row {
   position: absolute;
   display: grid;
-  grid-template-columns: repeat(2, 62px);
-  gap: 7px;
+  grid-template-columns: repeat(2, 68px);
+  gap: 8px;
   pointer-events: auto;
 }
 
 .hud-right-tile {
-  width: 62px;
-  height: 58px;
+  position: relative;
+  width: 68px;
+  height: 66px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.84);
-  background: linear-gradient(155deg, rgba(248, 250, 247, 0.96) 0%, rgba(218, 222, 217, 0.88) 58%, rgba(190, 195, 190, 0.84) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background: linear-gradient(155deg, rgba(248, 250, 247, 0.95) 0%, rgba(214, 219, 214, 0.86) 56%, rgba(182, 188, 183, 0.82) 100%);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: #141718;
@@ -622,67 +639,81 @@ select {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 4px;
+  gap: 4px;
+  padding: 5px;
   text-align: center;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
-    0 8px 18px rgba(0, 0, 0, 0.38);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 9px 20px rgba(0, 0, 0, 0.42);
   transition: transform 140ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .hud-right-tile:hover,
 .hud-right-tile:focus-visible {
-  background: linear-gradient(155deg, #f5f866 0%, #e5e83b 100%);
+  background: linear-gradient(155deg, #ffffff 0%, #f4f78c 100%);
   border-color: #ffffff;
-  transform: scale(1.08);
-  box-shadow: 0 0 20px var(--aegis-accent-glow);
+  transform: scale(1.09);
+  box-shadow: 0 0 22px rgba(229, 232, 59, 0.65);
   z-index: 5;
 }
 
 .hud-right-tile-lbl {
   font-family: var(--aegis-font-mono);
-  font-size: 7.5px;
+  font-size: 8px;
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: 0.01em;
 }
 
+/* Iconic Endfield Orange Diamond Notification Pip */
+.hud-orange-pip {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  background: #ff7a1a;
+  border: 1.5px solid #151819;
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px rgba(255, 122, 26, 0.8);
+  pointer-events: none;
+}
+
 .hud-right-fade-peek {
   position: absolute;
-  top: 534px;
-  left: 656px;
-  width: 126px;
+  top: 576px;
+  left: 716px;
+  width: 142px;
   display: grid;
-  grid-template-columns: repeat(2, 58px);
-  gap: 7px;
+  grid-template-columns: repeat(2, 66px);
+  gap: 8px;
   padding-bottom: 5px;
-  border-bottom: 1.5px solid rgba(245, 245, 240, 0.32);
+  border-bottom: 1.5px solid rgba(245, 245, 240, 0.34);
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
   -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
   pointer-events: none;
 }
 
 .hud-peek-stub {
-  height: 14px;
+  height: 15px;
   border-radius: 6px 6px 0 0;
-  background: rgba(232, 236, 232, 0.5);
+  background: rgba(232, 236, 232, 0.54);
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-bottom: none;
 }
 
 .hud-right-segments {
   position: absolute;
-  top: 562px;
-  left: 652px;
+  top: 604px;
+  left: 712px;
   display: flex;
   gap: 5px;
   pointer-events: auto;
 }
 
 .hud-seg-pill {
-  width: 23px;
+  width: 24px;
   height: 8px;
   border-radius: 3px;
   background: rgba(232, 235, 230, 0.65);
@@ -697,21 +728,20 @@ select {
   border-color: var(--aegis-accent);
 }
 
-/* BOTTOM-LEFT: Red Glowing Power Orb + Layered Endfield Operator Card */
+/* BOTTOM-LEFT: Red Glowing Power Orb + Yellow-Rim Operator Card */
 .hud-operator-dock {
   position: absolute;
-  top: 538px;
-  left: 124px;
+  top: 584px;
+  left: 122px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  transform: rotate(-3deg);
+  gap: 9px;
   pointer-events: auto;
 }
 
 .hud-power-orb {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 2px solid #ff5c5c;
   background: rgba(24, 16, 16, 0.92);
@@ -721,9 +751,9 @@ select {
   justify-content: center;
   cursor: pointer;
   font-family: var(--aegis-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 900;
-  box-shadow: 0 0 16px rgba(255, 92, 92, 0.42);
+  box-shadow: 0 0 18px rgba(255, 92, 92, 0.48);
   transition: transform 140ms ease, background-color 140ms ease;
 }
 
@@ -733,27 +763,30 @@ select {
 }
 
 .hud-operator-card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 10px 6px 6px;
+  gap: 10px;
+  padding: 7px 12px 7px 7px;
   border-radius: 7px;
-  border: 1px solid rgba(245, 245, 240, 0.3);
-  background: linear-gradient(135deg, rgba(36, 40, 42, 0.94) 0%, rgba(16, 18, 20, 0.95) 100%);
+  border: 1px solid rgba(245, 245, 240, 0.28);
+  border-top-color: rgba(229, 232, 59, 0.72);
+  border-right-color: rgba(229, 232, 59, 0.72);
+  background: linear-gradient(135deg, rgba(38, 42, 44, 0.94) 0%, rgba(16, 18, 20, 0.96) 100%);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: #f5f5f0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 12px 28px rgba(0, 0, 0, 0.52);
+    inset 0 1px 0 rgba(229, 232, 59, 0.25),
+    0 14px 32px rgba(0, 0, 0, 0.56);
 }
 
 .hud-operator-avatar {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 5px;
-  border: 1px solid rgba(229, 232, 59, 0.65);
-  background: radial-gradient(circle at 50% 50%, #2a312d 0%, #121516 100%);
+  border: 1px solid rgba(229, 232, 59, 0.75);
+  background: radial-gradient(circle at 50% 50%, #2d3430 0%, #111415 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -761,32 +794,32 @@ select {
 }
 
 .hud-uid-chip {
-  font-size: 7px;
+  font-size: 7.5px;
   letter-spacing: 0.08em;
   color: #b7c0ba;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 2px;
   width: fit-content;
 }
 
 .hud-operator-hex {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--aegis-accent);
-  border: 2px solid rgba(255, 255, 255, 0.65);
+  border: 2px solid rgba(255, 255, 255, 0.7);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 12px var(--aegis-accent-glow);
+  box-shadow: 0 0 14px var(--aegis-accent-glow);
 }
 
 /* BOTTOM CENTER WORDMARK & FOOTER HINT */
 .hud-wordmark {
   position: absolute;
-  top: 636px;
+  top: 676px;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
@@ -910,29 +943,29 @@ select {
 }
 
 /* ==========================================================================
-   RESPONSIVE PROPORTIONAL SCALING (Keeps exact 960x720 concentric symmetry!)
+   RESPONSIVE PROPORTIONAL SCALING (Preserves 1040x760 Holographic Tilt Symmetry)
    ========================================================================== */
-@media (max-width: 1020px) {
+@media (max-width: 1120px) {
   .spatial-stage-scene {
-    zoom: 0.86;
+    zoom: 0.84;
   }
 }
 
-@media (max-width: 840px) {
+@media (max-width: 920px) {
   .spatial-stage-scene {
-    zoom: 0.72;
+    zoom: 0.7;
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 740px) {
   .spatial-stage-scene {
     zoom: 0.56;
   }
 }
 
-@media (max-width: 500px) {
+@media (max-width: 560px) {
   .spatial-stage-scene {
-    zoom: 0.4;
+    zoom: 0.39;
   }
 }
 

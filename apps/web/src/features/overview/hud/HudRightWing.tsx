@@ -8,10 +8,10 @@ import type { SpatialMode } from "@/components/spatial/InputArbiter";
 import type { WorkspaceDefinition } from "@/lib/workspaces";
 import { HUD_CX, HUD_CY } from "./hudGeometry";
 
-const ROW_CENTER_YS = [226, 293, 360, 427, 494];
-const ROW_TILT_DEGS = [-3.2, -1.4, 0, 1.4, 3.2];
-const TILE_HEIGHT = 58;
-const RIGHT_TRACK_RADIUS = 238;
+const ROW_CENTER_YS = [232, 307, 382, 457, 532];
+const ROW_TILT_DEGS = [-5.5, -2.5, 0, 2.5, 5.5];
+const TILE_HEIGHT = 66;
+const RIGHT_TRACK_RADIUS = 252;
 const MODES: SpatialMode[] = ["auto", "cursor", "gyro", "off"];
 
 const TWO_LINE_LABELS: Record<string, [string, string]> = {
@@ -27,6 +27,8 @@ const TWO_LINE_LABELS: Record<string, [string, string]> = {
   "/vulnerabilities": ["Vuln", "Scan"]
 };
 
+const PIP_HREFS = new Set(["/events", "/detections", "/incidents", "/evidence"]);
+
 interface HudRightWingProps {
   rows: WorkspaceDefinition[][];
   spatialMode: SpatialMode;
@@ -36,9 +38,8 @@ interface HudRightWingProps {
 }
 
 /**
- * Component 5: Right Curved Wing — 2x5 frosted-acrylic rounded tiles hugging the exact right circular
- * contour with gentle tangent micro-tilt, crisp 2-line typography, subtle bottom scroll-fade peek,
- * and 5 segmented spatial-mode / theme pills.
+ * Component 5: Right Curved Wing — 2x5 large frosted-acrylic tiles hugging the exact right circular
+ * contour (R=252) with tangent tilt, orange diamond notification pips, and bottom fade peek.
  */
 export function HudRightWing({
   rows,
@@ -48,7 +49,7 @@ export function HudRightWing({
   onToggleTheme
 }: HudRightWingProps) {
   return (
-    <DepthLayer preset="hud" zPx={24} className="hud-full-layer">
+    <DepthLayer preset="hud" zPx={26} className="hud-full-layer">
       <div aria-label="Tactical menu tiles">
         {rows.map((pair, idx) => {
           const rowCy = ROW_CENTER_YS[idx] ?? HUD_CY;
@@ -73,7 +74,8 @@ export function HudRightWing({
                     className="hud-right-tile"
                     title={`${ws.title} (${ws.milestone})`}
                   >
-                    <HudIcon name={ws.icon} size={18} />
+                    {PIP_HREFS.has(ws.href) ? <span className="hud-orange-pip" aria-hidden="true" /> : null}
+                    <HudIcon name={ws.icon} size={20} />
                     <span className="hud-right-tile-lbl">
                       {line1}
                       <br />
@@ -87,7 +89,7 @@ export function HudRightWing({
         })}
       </div>
 
-      {/* Subtle translucent 6th-row peek + horizontal cut line (exact EndfieldHUD tray silhouette) */}
+      {/* Subtle translucent 6th-row peek + horizontal cut line */}
       <div className="hud-right-fade-peek" aria-hidden="true">
         <span className="hud-peek-stub" />
         <span className="hud-peek-stub" />

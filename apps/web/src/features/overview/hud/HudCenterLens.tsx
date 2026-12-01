@@ -12,16 +12,6 @@ import type { CenterLensTab } from "./HudLeftWing";
 
 const MODES: SpatialMode[] = ["auto", "cursor", "gyro", "off"];
 
-const LENS_DOTS = Array.from({ length: 36 }, (_, i) => {
-  const rad = (i * 10 * Math.PI) / 180;
-  return {
-    i,
-    x: Number((212 + 190 * Math.cos(rad)).toFixed(1)),
-    y: Number((212 + 190 * Math.sin(rad)).toFixed(1)),
-    major: i % 3 === 0
-  };
-});
-
 interface HudCenterLensProps {
   activeTab: CenterLensTab;
   events: EventEnvelope[];
@@ -35,9 +25,8 @@ interface HudCenterLensProps {
 }
 
 /**
- * Component 6: Center Circular Tactical Lens (424px diameter) with inner optical dot ring,
- * glass reflection sheen, properly inset non-clipped header, circular 100% ring gauge,
- * and dynamic panels switched by the Left Curved Wing.
+ * Component 6: Center Circular Tactical Lens (448px diameter) with full-bleed topographic
+ * sector map background, +/- zoom pillar, optical glass sheen, and interactive lens views.
  */
 export function HudCenterLens({
   activeTab,
@@ -63,30 +52,20 @@ export function HudCenterLens({
 
   return (
     <DepthLayer preset="workspace" zPx={0} className="hud-center-lens">
-      {/* Subtle optical glass sheen across upper-left quadrant */}
+      {/* Optical glass reflection sheen */}
       <div className="hud-lens-sheen" aria-hidden="true" />
 
-      {/* Inner concentric radar rings & 36 orbital coordinate dots */}
-      <svg
-        viewBox="0 0 424 424"
-        fill="none"
-        aria-hidden="true"
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
-      >
-        <circle cx="212" cy="212" r="190" stroke="rgba(245,245,240,0.08)" strokeWidth="1" />
-        <circle cx="212" cy="212" r="144" stroke="rgba(245,245,240,0.09)" strokeWidth="1" strokeDasharray="2 8" />
-        <line x1="22" y1="212" x2="402" y2="212" stroke="rgba(245,245,240,0.05)" strokeWidth="1" />
-        <line x1="212" y1="22" x2="212" y2="402" stroke="rgba(245,245,240,0.05)" strokeWidth="1" />
-        {LENS_DOTS.map((d) => (
-          <circle
-            key={d.i}
-            cx={d.x}
-            cy={d.y}
-            r={d.major ? 1.8 : 1}
-            fill={d.major ? "rgba(245,245,240,0.52)" : "rgba(245,245,240,0.22)"}
-          />
-        ))}
-      </svg>
+      {/* Full-bleed edge-to-edge tactical map fills the entire 448px circle on System tab */}
+      {activeTab === "system" ? (
+        <>
+          <TacticalLensMap motionEnabled={motionEnabled} />
+          <div className="hud-map-zoom-pill" aria-hidden="true">
+            <span>+</span>
+            <span style={{ width: 10, height: 1, background: "rgba(245,245,240,0.28)" }} />
+            <span>−</span>
+          </div>
+        </>
+      ) : null}
 
       <div className="hud-lens-inner">
         <div className="hud-lens-header">
@@ -101,9 +80,7 @@ export function HudCenterLens({
         </div>
 
         <div className="hud-lens-body">
-          {activeTab === "system" ? (
-            <TacticalLensMap motionEnabled={motionEnabled} />
-          ) : activeTab === "display" ? (
+          {activeTab === "system" ? null : activeTab === "display" ? (
             <div style={{ width: "100%", display: "grid", gap: 10 }}>
               <div className="aegis-mono" style={{ fontSize: 10, color: "#cfd5d0", textAlign: "center" }}>
                 MODE: {snapshot.mode.toUpperCase()} · {snapshot.maxAngleDeg}° · GYRO: {snapshot.orientationStatus.toUpperCase()}
@@ -149,8 +126,8 @@ export function HudCenterLens({
                     justifyContent: "space-between",
                     gap: 8,
                     padding: "5px 8px",
-                    background: "rgba(255,255,255,0.05)",
-                    border: "1px solid rgba(255,255,255,0.12)"
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.14)"
                   }}
                 >
                   <SeverityBadge severity={evt.severity ?? "info"} />
@@ -169,7 +146,7 @@ export function HudCenterLens({
               </div>
             </div>
           ) : (
-            <div className="aegis-mono" style={{ fontSize: 10, display: "grid", gap: 5, color: "#d4dad4" }}>
+            <div className="aegis-mono" style={{ fontSize: 10.5, display: "grid", gap: 6, color: "#d8ded8" }}>
               <div>AEGIS SECOPS PLATFORM · v0.1 M0/M1</div>
               <div>DATA: SYNTHETIC DEMO FIXTURES ONLY</div>
               <div>RAW ENDPOINT: 401 FAIL-CLOSED (SEC-03)</div>
@@ -180,11 +157,11 @@ export function HudCenterLens({
           )}
         </div>
 
-        {/* Bottom Telemetry Bar + Circular 100% Ring Gauge (matching reference bottom bar) */}
+        {/* Bottom Circular Status Pill + 100% Ring Gauge */}
         <div className="hud-lens-footer">
-          <span>● {events.length} EVENTS</span>
+          <span>⚡ {events.length}/12</span>
           <span>{uniqueHosts} HOSTS</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#f5f5f0", fontWeight: 800 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 800 }}>
             <span>100%</span>
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
               <circle cx="10" cy="10" r="7.5" stroke="rgba(245,245,240,0.22)" strokeWidth="2" fill="none" />
