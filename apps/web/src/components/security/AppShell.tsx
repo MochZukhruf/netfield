@@ -93,20 +93,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={ws.code}
               href={ws.href}
-              className="ef-icon-tile"
-              style={{ minHeight: 104 }}
+              className="aegis-panel"
+              style={{
+                padding: 12,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 6,
+                textAlign: "center"
+              }}
               onClick={() => setMenuOpen(false)}
             >
-              <div className="ef-tile-toprow">
+              <div className="aegis-mono" style={{ width: "100%", display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--aegis-ink-muted)" }}>
                 <span>{ws.code}</span>
                 <span>{ws.priority}</span>
               </div>
-              <span className="ef-tile-circle-medallion" style={{ width: 40, height: 40 }}>
-                <HudIcon name={ws.icon} size={17} />
-              </span>
+              <HudIcon name={ws.icon} size={18} />
               <div>
-                <div className="ef-tile-title">{ws.title}</div>
-                <div className="ef-tile-sub">{ws.milestone}</div>
+                <div className="aegis-mono" style={{ fontSize: 12, fontWeight: 800 }}>{ws.title}</div>
+                <div className="aegis-mono" style={{ fontSize: 10, color: "var(--aegis-ink-muted)" }}>{ws.milestone}</div>
               </div>
             </Link>
           ))}

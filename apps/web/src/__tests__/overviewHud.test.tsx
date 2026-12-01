@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "@/components/security/ThemeProvider";
 import { SpatialProvider } from "@/components/spatial/SpatialProvider";
 import { OverviewHud } from "@/features/overview/OverviewHud";
-import { AEGIS_WORKSPACES } from "@/lib/workspaces";
 
 function renderWatchHud() {
   return render(
@@ -16,31 +15,39 @@ function renderWatchHud() {
   );
 }
 
-describe("Endfield-style Full-Screen Watch Menu HUD (UI-01 / UI-05 / UI-06)", () => {
-  it("renders operator pill, translucent orbital wheel with 6 orbs, and all 12 icon menu tiles", () => {
+describe("1:1 EndfieldHUD Circular Radial Watch Interface (UI-01 / UI-05 / UI-06)", () => {
+  it("renders circular center map, left 4 curved tabs, right 2x5 tiles, yellow tabs, clock, and operator badge", () => {
     renderWatchHud();
 
-    expect(AEGIS_WORKSPACES.length).toBe(12);
+    expect(screen.getByRole("img", { name: /synthetic lab topology tactical map/i })).toBeInTheDocument();
+    expect(screen.getByLabelText("UTC operational clock")).toBeInTheDocument();
     expect(screen.getByLabelText("Operator profile status")).toBeInTheDocument();
-    expect(screen.getByLabelText("Orbital circular command menu")).toBeInTheDocument();
     expect(screen.getByLabelText("Tactical menu tiles")).toBeInTheDocument();
-    expect(screen.getByLabelText("Synthetic event log ticker")).toBeInTheDocument();
 
-    for (const ws of AEGIS_WORKSPACES) {
-      expect(screen.getByText(ws.title)).toBeInTheDocument();
-    }
+    // Left 4 curved tabs
+    expect(screen.getByRole("button", { name: "System" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Display" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Events" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About" })).toBeInTheDocument();
+
+    // Bottom curved yellow action tabs
+    expect(screen.getByRole("link", { name: /Event Log/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Activity/i })).toBeInTheDocument();
   });
 
-  it("filters modules by Active / P0 / P1-P2 and switches spatial mode to Flat", async () => {
+  it("switches center circular lens content via left curved tabs and toggles flat mode via power orb", async () => {
     const user = userEvent.setup();
     renderWatchHud();
 
-    await user.click(screen.getByRole("button", { name: /ACTIVE \[3\]/i }));
-    expect(screen.getByText("Event Log")).toBeInTheDocument();
-    expect(screen.queryByText("Vulnerabilities")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Display" }));
+    expect(screen.getByRole("button", { name: /Enable Gyro/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Recalibrate/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^FLAT$/i }));
-    const stage = screen.getByLabelText("AEGIS Endfield-inspired spatial command watch HUD");
+    await user.click(screen.getByRole("button", { name: "Events" }));
+    expect(screen.getByRole("link", { name: /Open Flat Event Log/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Disable spatial motion/i }));
+    const stage = screen.getByLabelText("AEGIS EndfieldHUD-style circular spatial watch interface");
     expect(stage).toHaveAttribute("data-spatial-mode", "off");
   });
 });
