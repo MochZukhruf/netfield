@@ -12,6 +12,16 @@ import type { CenterLensTab } from "./HudLeftWing";
 
 const MODES: SpatialMode[] = ["auto", "cursor", "gyro", "off"];
 
+const LENS_DOTS = Array.from({ length: 36 }, (_, i) => {
+  const rad = (i * 10 * Math.PI) / 180;
+  return {
+    i,
+    x: Number((212 + 190 * Math.cos(rad)).toFixed(1)),
+    y: Number((212 + 190 * Math.sin(rad)).toFixed(1)),
+    major: i % 3 === 0
+  };
+});
+
 interface HudCenterLensProps {
   activeTab: CenterLensTab;
   events: EventEnvelope[];
@@ -25,8 +35,9 @@ interface HudCenterLensProps {
 }
 
 /**
- * Component 6: Center Circular Tactical Lens (420px diameter) with inner dotted radar rings,
- * properly inset non-clipped header, and dynamic views controlled by the Left Curved Wing.
+ * Component 6: Center Circular Tactical Lens (424px diameter) with inner optical dot ring,
+ * glass reflection sheen, properly inset non-clipped header, circular 100% ring gauge,
+ * and dynamic panels switched by the Left Curved Wing.
  */
 export function HudCenterLens({
   activeTab,
@@ -48,19 +59,33 @@ export function HudCenterLens({
           ? "EVENTS"
           : "SECURITY";
 
+  const motionEnabled = snapshot.mode !== "off" && !snapshot.reducedMotion;
+
   return (
     <DepthLayer preset="workspace" zPx={0} className="hud-center-lens">
-      {/* Subtle concentric radar & dot rings inside the circular lens */}
+      {/* Subtle optical glass sheen across upper-left quadrant */}
+      <div className="hud-lens-sheen" aria-hidden="true" />
+
+      {/* Inner concentric radar rings & 36 orbital coordinate dots */}
       <svg
-        viewBox="0 0 420 420"
+        viewBox="0 0 424 424"
         fill="none"
         aria-hidden="true"
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
       >
-        <circle cx="210" cy="210" r="184" stroke="rgba(245,245,240,0.1)" strokeWidth="1" strokeDasharray="2 8" />
-        <circle cx="210" cy="210" r="134" stroke="rgba(245,245,240,0.08)" strokeWidth="1" strokeDasharray="3 10" />
-        <line x1="26" y1="210" x2="394" y2="210" stroke="rgba(245,245,240,0.06)" strokeWidth="1" />
-        <line x1="210" y1="26" x2="210" y2="394" stroke="rgba(245,245,240,0.06)" strokeWidth="1" />
+        <circle cx="212" cy="212" r="190" stroke="rgba(245,245,240,0.08)" strokeWidth="1" />
+        <circle cx="212" cy="212" r="144" stroke="rgba(245,245,240,0.09)" strokeWidth="1" strokeDasharray="2 8" />
+        <line x1="22" y1="212" x2="402" y2="212" stroke="rgba(245,245,240,0.05)" strokeWidth="1" />
+        <line x1="212" y1="22" x2="212" y2="402" stroke="rgba(245,245,240,0.05)" strokeWidth="1" />
+        {LENS_DOTS.map((d) => (
+          <circle
+            key={d.i}
+            cx={d.x}
+            cy={d.y}
+            r={d.major ? 1.8 : 1}
+            fill={d.major ? "rgba(245,245,240,0.52)" : "rgba(245,245,240,0.22)"}
+          />
+        ))}
       </svg>
 
       <div className="hud-lens-inner">
@@ -77,7 +102,7 @@ export function HudCenterLens({
 
         <div className="hud-lens-body">
           {activeTab === "system" ? (
-            <TacticalLensMap />
+            <TacticalLensMap motionEnabled={motionEnabled} />
           ) : activeTab === "display" ? (
             <div style={{ width: "100%", display: "grid", gap: 10 }}>
               <div className="aegis-mono" style={{ fontSize: 10, color: "#cfd5d0", textAlign: "center" }}>
@@ -155,10 +180,27 @@ export function HudCenterLens({
           )}
         </div>
 
+        {/* Bottom Telemetry Bar + Circular 100% Ring Gauge (matching reference bottom bar) */}
         <div className="hud-lens-footer">
           <span>● {events.length} EVENTS</span>
           <span>{uniqueHosts} HOSTS</span>
-          <span style={{ color: "var(--aegis-accent)", fontWeight: 800 }}>100%</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#f5f5f0", fontWeight: 800 }}>
+            <span>100%</span>
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <circle cx="10" cy="10" r="7.5" stroke="rgba(245,245,240,0.22)" strokeWidth="2" fill="none" />
+              <circle
+                cx="10"
+                cy="10"
+                r="7.5"
+                stroke="var(--aegis-accent)"
+                strokeWidth="2"
+                strokeDasharray="42 48"
+                strokeLinecap="round"
+                fill="none"
+                transform="rotate(-90 10 10)"
+              />
+            </svg>
+          </span>
         </div>
       </div>
     </DepthLayer>

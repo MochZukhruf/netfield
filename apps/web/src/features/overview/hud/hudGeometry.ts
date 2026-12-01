@@ -8,7 +8,7 @@ export const HUD_WIDTH = 960;
 export const HUD_HEIGHT = 720;
 export const HUD_CX = 480;
 export const HUD_CY = 360;
-export const LENS_RADIUS = 210;
+export const LENS_RADIUS = 212;
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -26,8 +26,56 @@ export function polarToCartesian(cx: number, cy: number, radius: number, angleDe
 }
 
 /**
- * Generates an exact SVG path for a true curved annular ring sector between rInner and rOuter
- * from startDeg to endDeg (clockwise in screen coordinates).
+ * Generates an SVG path for a curved annular ring sector with smooth rounded corners
+ * (quadratic corner fillets at all 4 vertices for a true machined acrylic-glass Endfield feel).
+ */
+export function roundedAnnularSectorPath(
+  cx: number,
+  cy: number,
+  rInner: number,
+  rOuter: number,
+  startDeg: number,
+  endDeg: number,
+  cornerRadius = 7
+): string {
+  const cr = Math.min(cornerRadius, (rOuter - rInner) * 0.35);
+  const outerPadDeg = (cr / rOuter) * (180 / Math.PI);
+  const innerPadDeg = (cr / rInner) * (180 / Math.PI);
+
+  const pOuterStartCorner = polarToCartesian(cx, cy, rOuter, startDeg);
+  const pOuterStart = polarToCartesian(cx, cy, rOuter, startDeg + outerPadDeg);
+  const pOuterEnd = polarToCartesian(cx, cy, rOuter, endDeg - outerPadDeg);
+  const pOuterEndCorner = polarToCartesian(cx, cy, rOuter, endDeg);
+
+  const pRightOuter = polarToCartesian(cx, cy, rOuter - cr, endDeg);
+  const pRightInner = polarToCartesian(cx, cy, rInner + cr, endDeg);
+
+  const pInnerEndCorner = polarToCartesian(cx, cy, rInner, endDeg);
+  const pInnerEnd = polarToCartesian(cx, cy, rInner, endDeg - innerPadDeg);
+  const pInnerStart = polarToCartesian(cx, cy, rInner, startDeg + innerPadDeg);
+  const pInnerStartCorner = polarToCartesian(cx, cy, rInner, startDeg);
+
+  const pLeftInner = polarToCartesian(cx, cy, rInner + cr, startDeg);
+  const pLeftOuter = polarToCartesian(cx, cy, rOuter - cr, startDeg);
+
+  const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+
+  return [
+    `M ${pOuterStart.x} ${pOuterStart.y}`,
+    `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${pOuterEnd.x} ${pOuterEnd.y}`,
+    `Q ${pOuterEndCorner.x} ${pOuterEndCorner.y} ${pRightOuter.x} ${pRightOuter.y}`,
+    `L ${pRightInner.x} ${pRightInner.y}`,
+    `Q ${pInnerEndCorner.x} ${pInnerEndCorner.y} ${pInnerEnd.x} ${pInnerEnd.y}`,
+    `A ${rInner} ${rInner} 0 ${largeArc} 0 ${pInnerStart.x} ${pInnerStart.y}`,
+    `Q ${pInnerStartCorner.x} ${pInnerStartCorner.y} ${pLeftInner.x} ${pLeftInner.y}`,
+    `L ${pLeftOuter.x} ${pLeftOuter.y}`,
+    `Q ${pOuterStartCorner.x} ${pOuterStartCorner.y} ${pOuterStart.x} ${pOuterStart.y}`,
+    "Z"
+  ].join(" ");
+}
+
+/**
+ * Generates an exact sharp annular sector path (used for swept background wing frames).
  */
 export function annularSectorPath(
   cx: number,

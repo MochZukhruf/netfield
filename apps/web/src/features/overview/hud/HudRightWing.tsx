@@ -9,9 +9,23 @@ import type { WorkspaceDefinition } from "@/lib/workspaces";
 import { HUD_CX, HUD_CY } from "./hudGeometry";
 
 const ROW_CENTER_YS = [226, 293, 360, 427, 494];
+const ROW_TILT_DEGS = [-3.2, -1.4, 0, 1.4, 3.2];
 const TILE_HEIGHT = 58;
-const RIGHT_TRACK_RADIUS = 236;
+const RIGHT_TRACK_RADIUS = 238;
 const MODES: SpatialMode[] = ["auto", "cursor", "gyro", "off"];
+
+const TWO_LINE_LABELS: Record<string, [string, string]> = {
+  "/events": ["Event", "Log"],
+  "/detections": ["Alert", "Rules"],
+  "/assets": ["Asset", "Roster"],
+  "/incidents": ["Case", "Tracker"],
+  "/network": ["Network", "NDR"],
+  "/investigations": ["Threat", "Hunt"],
+  "/evidence": ["Evidence", "Vault"],
+  "/intelligence": ["Threat", "Intel"],
+  "/automation": ["SOAR", "Flow"],
+  "/vulnerabilities": ["Vuln", "Scan"]
+};
 
 interface HudRightWingProps {
   rows: WorkspaceDefinition[][];
@@ -22,8 +36,9 @@ interface HudRightWingProps {
 }
 
 /**
- * Component 5: Right Curved Wing — 2x5 frosted-white rounded tiles positioned along the exact
- * circle equation x = HUD_CX + sqrt(R^2 - (y - HUD_CY)^2) so every row hugs the center lens evenly.
+ * Component 5: Right Curved Wing — 2x5 frosted-acrylic rounded tiles hugging the exact right circular
+ * contour with gentle tangent micro-tilt, crisp 2-line typography, subtle bottom scroll-fade peek,
+ * and 5 segmented spatial-mode / theme pills.
  */
 export function HudRightWing({
   rows,
@@ -33,31 +48,49 @@ export function HudRightWing({
   onToggleTheme
 }: HudRightWingProps) {
   return (
-    <DepthLayer preset="hud" zPx={20} className="hud-full-layer">
+    <DepthLayer preset="hud" zPx={24} className="hud-full-layer">
       <div aria-label="Tactical menu tiles">
         {rows.map((pair, idx) => {
           const rowCy = ROW_CENTER_YS[idx] ?? HUD_CY;
+          const tilt = ROW_TILT_DEGS[idx] ?? 0;
           const dy = rowCy - HUD_CY;
           const dx = Math.round(Math.sqrt(Math.max(0, RIGHT_TRACK_RADIUS * RIGHT_TRACK_RADIUS - dy * dy)));
           const left = HUD_CX + dx;
           const top = Math.round(rowCy - TILE_HEIGHT / 2);
 
           return (
-            <div key={idx} className="hud-right-tile-row" style={{ top, left }}>
-              {pair.map((ws) => (
-                <Link
-                  key={ws.code}
-                  href={ws.href}
-                  className="hud-right-tile"
-                  title={`${ws.title} (${ws.milestone})`}
-                >
-                  <HudIcon name={ws.icon} size={18} />
-                  <span className="hud-right-tile-lbl">{ws.shortLabel}</span>
-                </Link>
-              ))}
+            <div
+              key={idx}
+              className="hud-right-tile-row"
+              style={{ top, left, transform: `rotate(${tilt}deg)` }}
+            >
+              {pair.map((ws) => {
+                const [line1, line2] = TWO_LINE_LABELS[ws.href] ?? [ws.shortLabel, ws.milestone];
+                return (
+                  <Link
+                    key={ws.code}
+                    href={ws.href}
+                    className="hud-right-tile"
+                    title={`${ws.title} (${ws.milestone})`}
+                  >
+                    <HudIcon name={ws.icon} size={18} />
+                    <span className="hud-right-tile-lbl">
+                      {line1}
+                      <br />
+                      {line2}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           );
         })}
+      </div>
+
+      {/* Subtle translucent 6th-row peek + horizontal cut line (exact EndfieldHUD tray silhouette) */}
+      <div className="hud-right-fade-peek" aria-hidden="true">
+        <span className="hud-peek-stub" />
+        <span className="hud-peek-stub" />
       </div>
 
       {/* 5 Segmented Indicator Bars below the Right Curved Wing */}
