@@ -9,18 +9,32 @@ const tabs = [
   { id: "security", label: "About", icon: "layers" }
 ] as const;
 
-export type CenterLensTab = typeof tabs[number]["id"];
+export type CenterLensTab = (typeof tabs)[number]["id"];
 
-export function HudLeftWing({ activeTab, onSelectTab }: {
+export function HudLeftWing({
+  activeTab,
+  onSelectTab
+}: {
   activeTab: CenterLensTab;
   onSelectTab: (tab: CenterLensTab) => void;
 }) {
   return (
     <nav className="hud-left-wing" aria-label="Lens views">
       {tabs.map(({ id, label, icon }) => (
-        <button type="button" key={id} aria-controls="hud-lens" aria-pressed={activeTab === id}
-          className="hud-glass hud-left-card" onClick={() => onSelectTab(id)}>
-          <span className="hud-card-face"><HudGlyph name={icon} /><span>{label}</span></span>
+        <button
+          type="button"
+          key={id}
+          aria-controls="hud-lens"
+          aria-pressed={activeTab === id}
+          className="hud-glass hud-left-card"
+          onClick={() => onSelectTab(id)}
+        >
+          <span className="hud-card-face">
+            <span className="hud-card-inner">
+              <HudGlyph name={icon} />
+              <span>{label}</span>
+            </span>
+          </span>
           {id !== "display" && <i className="hud-pip" aria-hidden="true" />}
         </button>
       ))}
