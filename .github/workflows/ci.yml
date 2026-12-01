@@ -1,0 +1,67 @@
+name: AEGIS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  go-backend:
+    name: Go Build, Vet & Contract Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Go vet
+        run: go vet ./...
+      - name: Go test
+        run: go test -race -v ./...
+      - name: Go build
+        run: go build ./cmd/server ./cmd/agent
+
+  web-console:
+    name: Web Lint, Typecheck, Unit Tests & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+
+  compose-and-schema-check:
+    name: Compose Config & Fixture Integrity Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Docker Compose syntax
+        run: |
+          cp deploy/compose/.env.example deploy/compose/.env
+          docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env config --quiet
+          rm -f deploy/compose/.env
+      - name: Verify no accidental secret files tracked
+        run: |
+          if git ls-files | grep -E '(\.env$|\.pem$|\.key$)'; then
+            echo "Secret file tracked in git (SEC-05 violation)"
+            exit 1
+          fi

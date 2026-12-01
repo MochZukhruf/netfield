@@ -1,0 +1,335 @@
+openapi: 3.1.0
+info:
+  title: AEGIS Security Operations API
+  version: 0.1.0-m0
+  description: >
+    Proposed contract for AEGIS REST API (Section 5 of AEGIS-SPEC-v0.1).
+    M0 implements health, synthetic demo event search, schema validation, and fail-closed raw event authorization.
+    All timestamps are UTC RFC 3339. Error responses are stable and never include secrets.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local development server (TLS required outside local loopback per SEC-01)
+paths:
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      summary: Service liveness and M0 mode status
+      responses:
+        "200":
+          description: Service is reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Authenticate user and issue HttpOnly session cookie (M2)
+      responses:
+        "501":
+          description: Scheduled for M2 Core Platform
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Invalidate active user session (M2)
+      responses:
+        "501":
+          description: Scheduled for M2 Core Platform
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/auth/me:
+    get:
+      operationId: getCurrentUser
+      summary: Return authenticated principal and effective permissions (M2)
+      responses:
+        "401":
+          description: Unauthenticated (fail-closed default)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/agents/enroll:
+    post:
+      operationId: enrollAgent
+      summary: One-time token agent enrollment over TLS (M3)
+      responses:
+        "501":
+          description: Scheduled for M3 SIEM Pipeline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/events:
+    get:
+      operationId: listEvents
+      summary: Search normalized events with bounded pagination and filters
+      parameters:
+        - name: source
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+        - name: outcome
+          in: query
+          schema:
+            type: string
+            enum: [success, failure, unknown]
+        - name: user
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+        - name: hostname
+          in: query
+          schema:
+            type: string
+            maxLength: 255
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 256
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: Bounded normalized event list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventListResponse"
+        "400":
+          description: Invalid query bounds or filter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/events/validate:
+    post:
+      operationId: validateEventEnvelope
+      summary: Validate a single EventEnvelope against schema v0.1 (AEG-007)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventEnvelope"
+      responses:
+        "200":
+          description: Envelope is valid
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, schema_version]
+                properties:
+                  valid:
+                    type: boolean
+                  schema_version:
+                    type: string
+        "400":
+          description: Schema validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/events/{id}/raw:
+    get:
+      operationId: getRawEvent
+      summary: Retrieve restricted raw event bytes (requires explicit RBAC permission)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "401":
+          description: Authentication required (fail-closed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Insufficient role permission for raw telemetry access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, service, version, demo_mode, timestamp_utc]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        service:
+          type: string
+        version:
+          type: string
+        demo_mode:
+          type: boolean
+        timestamp_utc:
+          type: string
+          format: date-time
+    EventEnvelope:
+      type: object
+      description: Internal OCSF-inspired event envelope v0.1 (not claiming formal OCSF compliance)
+      required:
+        - schema_version
+        - event_id
+        - source_event_id
+        - agent_id
+        - asset_id
+        - observed_at
+        - received_at
+        - source
+        - category
+        - action
+        - outcome
+        - raw_ref
+        - parser_version
+      properties:
+        schema_version:
+          type: string
+          const: "0.1"
+        event_id:
+          type: string
+          format: uuid
+        source_event_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+        agent_id:
+          type: string
+          format: uuid
+        asset_id:
+          type: string
+          format: uuid
+        observed_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        source:
+          type: string
+          minLength: 1
+          maxLength: 128
+        category:
+          type: string
+          minLength: 1
+          maxLength: 64
+        action:
+          type: string
+          minLength: 1
+          maxLength: 64
+        outcome:
+          type: string
+          enum: [success, failure, unknown]
+        severity:
+          type: string
+          enum: [info, low, medium, high, critical]
+        host:
+          type: object
+          properties:
+            hostname:
+              type: string
+              maxLength: 255
+            os:
+              type: string
+              maxLength: 64
+        actor:
+          type: object
+          properties:
+            user:
+              type: string
+              maxLength: 128
+            domain:
+              type: string
+              maxLength: 128
+            process:
+              type: string
+              maxLength: 256
+            parent_process:
+              type: string
+              maxLength: 256
+        network:
+          type: object
+          properties:
+            source_ip:
+              type: string
+              maxLength: 64
+            dest_ip:
+              type: string
+              maxLength: 64
+            dest_port:
+              type: integer
+              minimum: 0
+              maximum: 65535
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 64
+        raw_ref:
+          type: string
+          format: uuid
+        parser_version:
+          type: string
+          minLength: 1
+          maxLength: 32
+        demo_only:
+          type: boolean
+        raw_preview:
+          type: string
+          maxLength: 1024
+    EventListResponse:
+      type: object
+      required: [demo_only, notice, count, items]
+      properties:
+        demo_only:
+          type: boolean
+        notice:
+          type: string
+        count:
+          type: integer
+        next_cursor:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventEnvelope"
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            field:
+              type: string

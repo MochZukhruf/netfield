@@ -1,0 +1,95 @@
+/* AEGIS Original Industrial Design Tokens (Endfield-inspired, original CSS assets — UI-01) */
+
+:root,
+[data-theme="dark"] {
+  --aegis-bg-canvas: #151819;
+  --aegis-bg-surface: #1e2321;
+  --aegis-bg-elevated: #282e2a;
+  --aegis-bg-subtle: #191d1c;
+  --aegis-bg-grid-line: rgba(221, 224, 220, 0.06);
+
+  --aegis-ink-primary: #f5f5f0;
+  --aegis-ink-secondary: #c5cac4;
+  --aegis-ink-muted: #939b95;
+  --aegis-ink-on-accent: #151819;
+
+  --aegis-border-hairline: rgba(221, 224, 220, 0.16);
+  --aegis-border-strong: rgba(221, 224, 220, 0.34);
+
+  --aegis-accent: #e5e83b;
+  --aegis-accent-dim: rgba(229, 232, 59, 0.16);
+  --aegis-focus-ring: #e5e83b;
+
+  /* Severity palette: always paired with icon + text label (WCAG 2.2 AA / UI-01) */
+  --aegis-sev-critical: #ff5c5c;
+  --aegis-sev-critical-bg: rgba(255, 92, 92, 0.15);
+  --aegis-sev-high: #ff9c42;
+  --aegis-sev-high-bg: rgba(255, 156, 66, 0.16);
+  --aegis-sev-medium: #e5e83b;
+  --aegis-sev-medium-bg: rgba(229, 232, 59, 0.15);
+  --aegis-sev-low: #63c7b2;
+  --aegis-sev-low-bg: rgba(99, 199, 178, 0.16);
+  --aegis-sev-info: #8bb8e8;
+  --aegis-sev-info-bg: rgba(139, 184, 232, 0.15);
+
+  --aegis-status-ok: #55d694;
+  --aegis-status-warn: #f0b849;
+  --aegis-status-err: #ff6464;
+}
+
+[data-theme="light"] {
+  --aegis-bg-canvas: #f5f5f0;
+  --aegis-bg-surface: #ffffff;
+  --aegis-bg-elevated: #dde0dc;
+  --aegis-bg-subtle: #ebede9;
+  --aegis-bg-grid-line: rgba(21, 24, 25, 0.07);
+
+  --aegis-ink-primary: #151819;
+  --aegis-ink-secondary: #282e2a;
+  --aegis-ink-muted: #4d5550;
+  --aegis-ink-on-accent: #151819;
+
+  --aegis-border-hairline: rgba(40, 46, 42, 0.18);
+  --aegis-border-strong: rgba(21, 24, 25, 0.42);
+
+  --aegis-accent: #d4d825;
+  --aegis-accent-dim: rgba(212, 216, 37, 0.28);
+  --aegis-focus-ring: #151819;
+
+  --aegis-sev-critical: #b51d1d;
+  --aegis-sev-critical-bg: rgba(181, 29, 29, 0.11);
+  --aegis-sev-high: #a64a00;
+  --aegis-sev-high-bg: rgba(166, 74, 0, 0.11);
+  --aegis-sev-medium: #6b6e00;
+  --aegis-sev-medium-bg: rgba(180, 184, 0, 0.18);
+  --aegis-sev-low: #0f6b5a;
+  --aegis-sev-low-bg: rgba(15, 107, 90, 0.11);
+  --aegis-sev-info: #1d558c;
+  --aegis-sev-info-bg: rgba(29, 85, 140, 0.11);
+
+  --aegis-status-ok: #0e7a48;
+  --aegis-status-warn: #996200;
+  --aegis-status-err: #b51d1d;
+}
+
+:root {
+  --aegis-font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --aegis-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+
+  --aegis-clip-panel: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  --aegis-clip-button: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+
+  --aegis-space-1: 0.25rem;
+  --aegis-space-2: 0.5rem;
+  --aegis-space-3: 0.75rem;
+  --aegis-space-4: 1rem;
+  --aegis-space-5: 1.5rem;
+  --aegis-space-6: 2rem;
+
+  /* Spatial Motion Engine CSS custom properties (ADR-0002 / UI-06) */
+  --spatial-perspective: 1100px;
+  --spatial-rx: 0deg;
+  --spatial-ry: 0deg;
+  --spatial-tx: 0px;
+  --spatial-ty: 0px;
+}

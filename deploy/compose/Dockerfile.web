@@ -1,0 +1,23 @@
+FROM node:24-alpine AS deps
+WORKDIR /app/apps/web
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci
+
+FROM node:24-alpine AS builder
+WORKDIR /app/apps/web
+COPY --from=deps /app/apps/web/node_modules ./node_modules
+COPY apps/web/ ./
+COPY fixtures/synthetic/ ../../fixtures/synthetic/
+RUN npm run build
+
+FROM node:24-alpine AS runner
+WORKDIR /app/apps/web
+ENV NODE_ENV=production
+RUN adduser -D -H -u 10002 aegisweb
+COPY --from=builder /app/apps/web/package.json ./
+COPY --from=builder /app/apps/web/node_modules ./node_modules
+COPY --from=builder /app/apps/web/.next ./.next
+COPY --from=builder /app/apps/web/public ./public
+USER aegisweb
+EXPOSE 3000
+CMD ["npm", "run", "start"]

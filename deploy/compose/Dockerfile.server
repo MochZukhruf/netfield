@@ -1,0 +1,15 @@
+FROM golang:1.24-alpine AS builder
+WORKDIR /src
+COPY go.mod ./
+COPY cmd/ ./cmd/
+COPY internal/ ./internal/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -o /out/aegis-server ./cmd/server
+
+FROM alpine:3.21
+RUN adduser -D -H -u 10001 aegis
+WORKDIR /app
+COPY --from=builder /out/aegis-server /app/aegis-server
+COPY fixtures/synthetic/demo_events_v0.1.json /app/fixtures/synthetic/demo_events_v0.1.json
+USER aegis
+EXPOSE 8080
+ENTRYPOINT ["/app/aegis-server"]

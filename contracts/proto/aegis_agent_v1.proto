@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package aegis.agent.v1;
+
+option go_package = "github.com/aegis-secops/aegis/contracts/proto/agentv1;agentv1";
+
+// AgentControlService runs strictly over mTLS after initial one-time-token TLS enrollment.
+// No arbitrary remote shell RPC is permitted by design (SEC-09).
+service AgentControlService {
+  // SendBatch uploads a bounded batch of raw events from the local spool.
+  // Server acknowledges only after durable commit to PostgreSQL raw_events + ingestion_outbox.
+  rpc SendBatch(SendBatchRequest) returns (SendBatchResponse);
+
+  // Heartbeat reports agent liveness, spool depth, and collector checkpoint summaries.
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+
+  // GetConfig retrieves declarative collector policy (allowlisted sources, batch limits).
+  rpc GetConfig(GetConfigRequest) returns (GetConfigResponse);
+}
+
+message RawEventRecord {
+  string source_event_id = 1;
+  string source_channel = 2;
+  uint64 epoch = 3;
+  uint64 sequence = 4;
+  string observed_at_utc = 5;
+  bytes raw_payload = 6;
+  string sha256_hex = 7;
+}
+
+message SendBatchRequest {
+  string agent_id = 1;
+  string batch_id = 2;
+  repeated RawEventRecord records = 3;
+}
+
+message RejectedRecord {
+  string source_event_id = 1;
+  string reason_code = 2;
+}
+
+message SendBatchResponse {
+  string batch_id = 1;
+  uint32 accepted_count = 2;
+  uint32 duplicate_count = 3;
+  repeated RejectedRecord rejected = 4;
+  uint64 durable_commit_unix_ms = 5;
+}
+
+message HeartbeatRequest {
+  string agent_id = 1;
+  string hostname = 2;
+  string os = 3;
+  string agent_version = 4;
+  uint64 spool_depth = 5;
+  string sent_at_utc = 6;
+}
+
+message HeartbeatResponse {
+  string server_time_utc = 1;
+  uint32 next_heartbeat_seconds = 2;
+  bool config_refresh_required = 3;
+}
+
+message GetConfigRequest {
+  string agent_id = 1;
+  string current_config_etag = 2;
+}
+
+message GetConfigResponse {
+  string config_etag = 1;
+  uint32 max_batch_records = 2;
+  uint32 max_batch_bytes = 3;
+  repeated string enabled_sources = 4;
+}

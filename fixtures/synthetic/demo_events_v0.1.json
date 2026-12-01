@@ -1,0 +1,223 @@
+{
+  "schema_version": "0.1",
+  "demo_only": true,
+  "label": "SYNTHETIC DEMO FIXTURES — NOT LIVE TELEMETRY (RFC 5737 TEST-NET IPs, NO REAL PII/SECRETS)",
+  "generated_at": "2026-12-01T06:00:00Z",
+  "events": [
+    {
+      "schema_version": "0.1",
+      "event_id": "11111111-1111-4111-8111-111111111101",
+      "source_event_id": "win-sec-epoch1-409101",
+      "agent_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "asset_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+      "observed_at": "2026-12-01T05:54:10Z",
+      "received_at": "2026-12-01T05:54:11Z",
+      "source": "windows.security",
+      "category": "authentication",
+      "action": "logon",
+      "outcome": "failure",
+      "severity": "medium",
+      "host": {
+        "hostname": "lab-win-01.internal",
+        "os": "windows"
+      },
+      "actor": {
+        "user": "lab-user",
+        "domain": "LABDOM"
+      },
+      "network": {
+        "source_ip": "192.0.2.10",
+        "dest_port": 3389
+      },
+      "tags": ["DET-01", "windows-4625", "synthetic"],
+      "raw_ref": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+      "parser_version": "0.1",
+      "demo_only": true,
+      "raw_preview": "EventID=4625 LogonType=10 TargetUserName=lab-user IpAddress=192.0.2.10 Status=0xC000006D"
+    },
+    {
+      "schema_version": "0.1",
+      "event_id": "11111111-1111-4111-8111-111111111102",
+      "source_event_id": "win-sec-epoch1-409102",
+      "agent_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "asset_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+      "observed_at": "2026-12-01T05:54:24Z",
+      "received_at": "2026-12-01T05:54:25Z",
+      "source": "windows.security",
+      "category": "authentication",
+      "action": "logon",
+      "outcome": "failure",
+      "severity": "medium",
+      "host": {
+        "hostname": "lab-win-01.internal",
+        "os": "windows"
+      },
+      "actor": {
+        "user": "lab-user",
+        "domain": "LABDOM"
+      },
+      "network": {
+        "source_ip": "192.0.2.10",
+        "dest_port": 3389
+      },
+      "tags": ["DET-01", "DET-04", "windows-4625", "synthetic"],
+      "raw_ref": "cccccccc-cccc-4ccc-8ccc-ccccccccccc2",
+      "parser_version": "0.1",
+      "demo_only": true,
+      "raw_preview": "EventID=4625 LogonType=10 TargetUserName=lab-user IpAddress=192.0.2.10 Status=0xC000006D"
+    },
+    {
+      "schema_version": "0.1",
+      "event_id": "11111111-1111-4111-8111-111111111103",
+      "source_event_id": "win-sec-epoch1-409109",
+      "agent_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "asset_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+      "observed_at": "2026-12-01T05:55:02Z",
+      "received_at": "2026-12-01T05:55:03Z",
+      "source": "windows.security",
+      "category": "authentication",
+      "action": "logon",
+      "outcome": "success",
+      "severity": "high",
+      "host": {
+        "hostname": "lab-win-01.internal",
+        "os": "windows"
+      },
+      "actor": {
+        "user": "lab-user",
+        "domain": "LABDOM"
+      },
+      "network": {
+        "source_ip": "192.0.2.10",
+        "dest_port": 3389
+      },
+      "tags": ["DET-04", "windows-4624", "synthetic"],
+      "raw_ref": "cccccccc-cccc-4ccc-8ccc-ccccccccccc3",
+      "parser_version": "0.1",
+      "demo_only": true,
+      "raw_preview": "EventID=4624 LogonType=10 TargetUserName=lab-user IpAddress=192.0.2.10"
+    },
+    {
+      "schema_version": "0.1",
+      "event_id": "11111111-1111-4111-8111-111111111104",
+      "source_event_id": "win-sysmon-epoch1-88210",
+      "agent_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "asset_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+      "observed_at": "2026-12-01T05:56:18Z",
+      "received_at": "2026-12-01T05:56:19Z",
+      "source": "windows.sysmon",
+      "category": "process",
+      "action": "process_create",
+      "outcome": "success",
+      "severity": "high",
+      "host": {
+        "hostname": "lab-win-01.internal",
+        "os": "windows"
+      },
+      "actor": {
+        "user": "lab-user",
+        "domain": "LABDOM",
+        "process": "powershell.exe",
+        "parent_process": "cmd.exe"
+      },
+      "network": {
+        "source_ip": "198.51.100.14"
+      },
+      "tags": ["DET-02", "sysmon-1", "synthetic"],
+      "raw_ref": "cccccccc-cccc-4ccc-8ccc-ccccccccccc4",
+      "parser_version": "0.1",
+      "demo_only": true,
+      "raw_preview": "EventID=1 Image=C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe CommandLine=\"powershell.exe -NoProfile -Command Write-Output aegis-lab-test\" ParentImage=C:\\Windows\\System32\\cmd.exe"
+    },
+    {
+      "schema_version": "0.1",
+      "event_id": "11111111-1111-4111-8111-111111111105",
+      "source_event_id": "win-sec-epoch1-409145",
+      "agent_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "asset_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+      "observed_at": "2026-12-01T05:57:40Z",
+      "received_at": "2026-12-01T05:57:41Z",
+      "source": "windows.security",
+      "category": "iam",
+      "action": "account_create",
+      "outcome": "success",
+      "severity": "medium",
+      "host": {
+        "hostname": "lab-win-01.internal",
+        "os": "windows"
+      },
+      "actor": {
+        "user": "lab-admin",
+        "domain": "LABDOM"
+      },
+      "network": {
+        "source_ip": "198.51.100.14"
+      },
+      "tags": ["DET-03", "windows-4720", "synthetic"],
+      "raw_ref": "cccccccc-cccc-4ccc-8ccc-ccccccccccc5",
+      "parser_version": "0.1",
+      "demo_only": true,
+      "raw_preview": "EventID=4720 SubjectUserName=lab-admin TargetUserName=svc-lab-audit"
+    },
+    {
+      "schema_version": "0.1",
+      "event_id": "11111111-1111-4111-8111-111111111106",
+      "source_event_id": "linux-journald-boot1-99104",
+      "agent_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+      "asset_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+      "observed_at": "2026-12-01T05:58:12Z",
+      "received_at": "2026-12-01T05:58:13Z",
+      "source": "linux.auth",
+      "category": "authentication",
+      "action": "ssh_login",
+      "outcome": "failure",
+      "severity": "low",
+      "host": {
+        "hostname": "lab-lnx-01.internal",
+        "os": "linux"
+      },
+      "actor": {
+        "user": "ops-tester",
+        "process": "sshd"
+      },
+      "network": {
+        "source_ip": "203.0.113.42",
+        "dest_port": 22
+      },
+      "tags": ["DET-01", "linux-journald", "synthetic"],
+      "raw_ref": "cccccccc-cccc-4ccc-8ccc-ccccccccccc6",
+      "parser_version": "0.1",
+      "demo_only": true,
+      "raw_preview": "sshd[4122]: Failed password for ops-tester from 203.0.113.42 port 51922 ssh2"
+    },
+    {
+      "schema_version": "0.1",
+      "event_id": "11111111-1111-4111-8111-111111111107",
+      "source_event_id": "linux-journald-boot1-99155",
+      "agent_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+      "asset_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+      "observed_at": "2026-12-01T05:59:00Z",
+      "received_at": "2026-12-01T05:59:01Z",
+      "source": "agent.heartbeat",
+      "category": "health",
+      "action": "heartbeat",
+      "outcome": "success",
+      "severity": "info",
+      "host": {
+        "hostname": "lab-lnx-01.internal",
+        "os": "linux"
+      },
+      "actor": {
+        "user": "aegis-agent"
+      },
+      "network": {
+        "source_ip": "198.51.100.22"
+      },
+      "tags": ["DET-05", "heartbeat", "synthetic"],
+      "raw_ref": "cccccccc-cccc-4ccc-8ccc-ccccccccccc7",
+      "parser_version": "0.1",
+      "demo_only": true,
+      "raw_preview": "agent_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2 spool_depth=0 status=healthy"
+    }
+  ]
+}

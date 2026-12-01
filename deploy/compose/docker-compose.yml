@@ -1,0 +1,71 @@
+name: aegis-local
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aegis}
+      POSTGRES_USER: ${POSTGRES_USER:-aegis_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/compose/.env}
+    ports:
+      # Loopback-only binding prevents public DB exposure (AEG-002 / SEC-01)
+      - "127.0.0.1:${AEGIS_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - aegis_pgdata:/var/lib/postgresql/data
+      - ../../migrations/0001_initial_schema.up.sql:/docker-entrypoint-initdb.d/0001_initial_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegis_app} -d ${POSTGRES_DB:-aegis}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 1536m
+    networks:
+      - aegis_internal
+
+  server:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile.server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AEGIS_LISTEN_ADDR: 0.0.0.0:8080
+      AEGIS_DEMO_MODE: ${AEGIS_DEMO_MODE:-true}
+      AEGIS_DEMO_FIXTURE_PATH: /app/fixtures/synthetic/demo_events_v0.1.json
+      AEGIS_ALLOWED_ORIGIN: http://localhost:${AEGIS_WEB_PORT:-3000}
+    ports:
+      - "127.0.0.1:${AEGIS_API_PORT:-8080}:8080"
+    mem_limit: 512m
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - aegis_internal
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      NEXT_PUBLIC_AEGIS_API_URL: http://127.0.0.1:${AEGIS_API_PORT:-8080}
+    ports:
+      - "127.0.0.1:${AEGIS_WEB_PORT:-3000}:3000"
+    mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - aegis_internal
+
+volumes:
+  aegis_pgdata:
+
+networks:
+  aegis_internal:
+    driver: bridge
