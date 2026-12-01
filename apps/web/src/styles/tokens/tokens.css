@@ -1,51 +1,55 @@
-/* AEGIS Original Industrial Design Tokens (Endfield-inspired translucent glass & orbital HUD — UI-01) */
+/* AEGIS Endfield-Class Watch HUD Design Tokens (100% Original Industrial CSS — UI-01) */
 
 :root,
 [data-theme="dark"] {
-  --aegis-bg-canvas: #0f1213;
-  --aegis-bg-ambient: radial-gradient(circle at 26% 38%, rgba(229, 232, 59, 0.08), transparent 46%),
-    radial-gradient(circle at 78% 68%, rgba(165, 178, 170, 0.09), transparent 48%),
-    linear-gradient(135deg, #0d1011 0%, #15191a 52%, #111516 100%);
-  --aegis-bg-surface: #1a1f1e;
-  --aegis-bg-elevated: #252b28;
-  --aegis-bg-subtle: #141817;
+  --aegis-bg-canvas: #0c0f11;
+  --aegis-bg-ambient:
+    radial-gradient(circle at 22% 28%, rgba(229, 232, 59, 0.14), transparent 36%),
+    radial-gradient(circle at 74% 34%, rgba(164, 190, 186, 0.14), transparent 42%),
+    radial-gradient(circle at 52% 84%, rgba(120, 142, 138, 0.12), transparent 46%),
+    linear-gradient(145deg, #0b0e10 0%, #14191c 48%, #0e1214 100%);
+  --aegis-bg-surface: #181d1f;
+  --aegis-bg-elevated: #232a2c;
+  --aegis-bg-subtle: #121618;
 
-  /* Frosted translucent glass surfaces (Endfield Watch HUD aesthetic) */
-  --aegis-glass-bg: rgba(24, 29, 28, 0.56);
-  --aegis-glass-bg-strong: rgba(21, 25, 25, 0.76);
-  --aegis-glass-bg-hover: rgba(38, 45, 42, 0.72);
-  --aegis-glass-circle: rgba(245, 245, 240, 0.045);
-  --aegis-glass-circle-hover: rgba(229, 232, 59, 0.14);
-  --aegis-ring-stroke: rgba(221, 224, 220, 0.22);
-  --aegis-ring-stroke-soft: rgba(221, 224, 220, 0.1);
-  --aegis-ring-accent: rgba(229, 232, 59, 0.55);
+  /* True Endfield Frosted Translucent Glass */
+  --aegis-glass-bg: rgba(255, 255, 255, 0.065);
+  --aegis-glass-bg-strong: rgba(18, 22, 24, 0.72);
+  --aegis-glass-bg-hover: rgba(255, 255, 255, 0.14);
+  --aegis-glass-circle: rgba(255, 255, 255, 0.075);
+  --aegis-glass-circle-soft: rgba(255, 255, 255, 0.035);
+  --aegis-glass-circle-hover: rgba(229, 232, 59, 0.2);
 
-  --aegis-bg-grid-line: rgba(221, 224, 220, 0.055);
+  --aegis-ring-stroke: rgba(245, 245, 240, 0.24);
+  --aegis-ring-stroke-soft: rgba(245, 245, 240, 0.1);
+  --aegis-ring-accent: rgba(229, 232, 59, 0.72);
+
+  --aegis-bg-grid-line: rgba(245, 245, 240, 0.045);
 
   --aegis-ink-primary: #f5f5f0;
-  --aegis-ink-secondary: #c8cec7;
-  --aegis-ink-muted: #939d96;
-  --aegis-ink-on-accent: #141718;
+  --aegis-ink-secondary: #cfd5d0;
+  --aegis-ink-muted: #939e98;
+  --aegis-ink-on-accent: #121516;
 
-  --aegis-border-hairline: rgba(221, 224, 220, 0.16);
-  --aegis-border-strong: rgba(221, 224, 220, 0.34);
+  --aegis-border-hairline: rgba(245, 245, 240, 0.16);
+  --aegis-border-strong: rgba(245, 245, 240, 0.34);
 
   --aegis-accent: #e5e83b;
-  --aegis-accent-dim: rgba(229, 232, 59, 0.16);
-  --aegis-accent-glow: rgba(229, 232, 59, 0.28);
+  --aegis-accent-dim: rgba(229, 232, 59, 0.18);
+  --aegis-accent-glow: rgba(229, 232, 59, 0.34);
   --aegis-focus-ring: #e5e83b;
 
   /* Severity palette: always paired with icon + text label (WCAG 2.2 AA / UI-01) */
   --aegis-sev-critical: #ff5c5c;
-  --aegis-sev-critical-bg: rgba(255, 92, 92, 0.15);
+  --aegis-sev-critical-bg: rgba(255, 92, 92, 0.16);
   --aegis-sev-high: #ff9c42;
-  --aegis-sev-high-bg: rgba(255, 156, 66, 0.16);
+  --aegis-sev-high-bg: rgba(255, 156, 66, 0.18);
   --aegis-sev-medium: #e5e83b;
-  --aegis-sev-medium-bg: rgba(229, 232, 59, 0.15);
+  --aegis-sev-medium-bg: rgba(229, 232, 59, 0.16);
   --aegis-sev-low: #63c7b2;
   --aegis-sev-low-bg: rgba(99, 199, 178, 0.16);
   --aegis-sev-info: #8bb8e8;
-  --aegis-sev-info-bg: rgba(139, 184, 232, 0.15);
+  --aegis-sev-info-bg: rgba(139, 184, 232, 0.16);
 
   --aegis-status-ok: #55d694;
   --aegis-status-warn: #f0b849;
@@ -53,48 +57,52 @@
 }
 
 [data-theme="light"] {
-  --aegis-bg-canvas: #eef0ec;
-  --aegis-bg-ambient: radial-gradient(circle at 24% 35%, rgba(229, 232, 59, 0.22), transparent 44%),
-    radial-gradient(circle at 78% 70%, rgba(40, 46, 42, 0.08), transparent 48%),
-    linear-gradient(135deg, #f5f5f0 0%, #e5e8e3 55%, #dde0dc 100%);
+  --aegis-bg-canvas: #e4e7e3;
+  --aegis-bg-ambient:
+    radial-gradient(circle at 22% 28%, rgba(229, 232, 59, 0.28), transparent 38%),
+    radial-gradient(circle at 78% 36%, rgba(84, 98, 92, 0.14), transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(255, 255, 255, 0.65), transparent 50%),
+    linear-gradient(145deg, #f2f3ee 0%, #dde1dc 52%, #d4d9d3 100%);
   --aegis-bg-surface: #ffffff;
-  --aegis-bg-elevated: #dde0dc;
-  --aegis-bg-subtle: #e9ece7;
+  --aegis-bg-elevated: #d8dcd7;
+  --aegis-bg-subtle: #ebeee9;
 
-  --aegis-glass-bg: rgba(255, 255, 255, 0.56);
-  --aegis-glass-bg-strong: rgba(255, 255, 255, 0.78);
-  --aegis-glass-bg-hover: rgba(255, 255, 255, 0.86);
-  --aegis-glass-circle: rgba(255, 255, 255, 0.42);
-  --aegis-glass-circle-hover: rgba(229, 232, 59, 0.34);
-  --aegis-ring-stroke: rgba(21, 24, 25, 0.2);
+  --aegis-glass-bg: rgba(255, 255, 255, 0.42);
+  --aegis-glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --aegis-glass-bg-hover: rgba(255, 255, 255, 0.78);
+  --aegis-glass-circle: rgba(255, 255, 255, 0.48);
+  --aegis-glass-circle-soft: rgba(255, 255, 255, 0.22);
+  --aegis-glass-circle-hover: rgba(229, 232, 59, 0.42);
+
+  --aegis-ring-stroke: rgba(21, 24, 25, 0.22);
   --aegis-ring-stroke-soft: rgba(21, 24, 25, 0.09);
-  --aegis-ring-accent: rgba(168, 172, 12, 0.65);
+  --aegis-ring-accent: rgba(154, 158, 0, 0.75);
 
-  --aegis-bg-grid-line: rgba(21, 24, 25, 0.065);
+  --aegis-bg-grid-line: rgba(21, 24, 25, 0.055);
 
-  --aegis-ink-primary: #151819;
-  --aegis-ink-secondary: #282e2a;
-  --aegis-ink-muted: #525b55;
-  --aegis-ink-on-accent: #151819;
+  --aegis-ink-primary: #141718;
+  --aegis-ink-secondary: #2b322e;
+  --aegis-ink-muted: #55605a;
+  --aegis-ink-on-accent: #141718;
 
-  --aegis-border-hairline: rgba(40, 46, 42, 0.16);
-  --aegis-border-strong: rgba(21, 24, 25, 0.38);
+  --aegis-border-hairline: rgba(21, 24, 25, 0.16);
+  --aegis-border-strong: rgba(21, 24, 25, 0.36);
 
-  --aegis-accent: #d4d825;
-  --aegis-accent-dim: rgba(212, 216, 37, 0.28);
-  --aegis-accent-glow: rgba(212, 216, 37, 0.38);
-  --aegis-focus-ring: #151819;
+  --aegis-accent: #d8dc20;
+  --aegis-accent-dim: rgba(216, 220, 32, 0.32);
+  --aegis-accent-glow: rgba(216, 220, 32, 0.44);
+  --aegis-focus-ring: #141718;
 
   --aegis-sev-critical: #b51d1d;
-  --aegis-sev-critical-bg: rgba(181, 29, 29, 0.11);
+  --aegis-sev-critical-bg: rgba(181, 29, 29, 0.12);
   --aegis-sev-high: #a64a00;
-  --aegis-sev-high-bg: rgba(166, 74, 0, 0.11);
+  --aegis-sev-high-bg: rgba(166, 74, 0, 0.12);
   --aegis-sev-medium: #6b6e00;
-  --aegis-sev-medium-bg: rgba(180, 184, 0, 0.18);
+  --aegis-sev-medium-bg: rgba(180, 184, 0, 0.2);
   --aegis-sev-low: #0f6b5a;
-  --aegis-sev-low-bg: rgba(15, 107, 90, 0.11);
+  --aegis-sev-low-bg: rgba(15, 107, 90, 0.12);
   --aegis-sev-info: #1d558c;
-  --aegis-sev-info-bg: rgba(29, 85, 140, 0.11);
+  --aegis-sev-info-bg: rgba(29, 85, 140, 0.12);
 
   --aegis-status-ok: #0e7a48;
   --aegis-status-warn: #996200;
@@ -106,18 +114,11 @@
   --aegis-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
 
   --aegis-clip-panel: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-  --aegis-clip-tile: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  --aegis-clip-tile: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
   --aegis-clip-button: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 
-  --aegis-space-1: 0.25rem;
-  --aegis-space-2: 0.5rem;
-  --aegis-space-3: 0.75rem;
-  --aegis-space-4: 1rem;
-  --aegis-space-5: 1.5rem;
-  --aegis-space-6: 2rem;
-
   /* Spatial Motion Engine CSS custom properties (ADR-0002 / UI-06) */
-  --spatial-perspective: 1150px;
+  --spatial-perspective: 1200px;
   --spatial-rx: 0deg;
   --spatial-ry: 0deg;
   --spatial-tx: 0px;

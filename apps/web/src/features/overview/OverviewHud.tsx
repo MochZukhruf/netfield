@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { HudIcon } from "@/components/security/HudIcons";
 import { SeverityBadge } from "@/components/security/SeverityBadge";
+import { useTheme } from "@/components/security/ThemeProvider";
 import { DepthLayer } from "@/components/spatial/DepthLayer";
 import type { SpatialMode } from "@/components/spatial/InputArbiter";
 import { SpatialStage } from "@/components/spatial/SpatialStage";
@@ -26,9 +27,11 @@ function formatUtcClock(date: Date): string {
 
 export function OverviewHud() {
   const bundle = useMemo(() => getDemoFixtureBundle(), []);
+  const { theme, toggleTheme } = useTheme();
   const { snapshot, setMode, enableGyroFromUserGesture, recalibrateGyro } = useSpatialInput();
   const [filter, setFilter] = useState<MenuFilter>("all");
   const [clockUtc, setClockUtc] = useState<string>("06:00:00");
+  const [tickerIdx, setTickerIdx] = useState<number>(0);
 
   useEffect(() => {
     setClockUtc(formatUtcClock(new Date()));
@@ -40,11 +43,21 @@ export function OverviewHud() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const rot = setInterval(() => {
+      if (!document.hidden && bundle.events.length > 0) {
+        setTickerIdx((prev) => (prev + 1) % bundle.events.length);
+      }
+    }, 4500);
+    return () => clearInterval(rot);
+  }, [bundle.events.length]);
+
   const totalEvents = bundle.events.length;
   const authFailures = bundle.events.filter(
     (e) => e.category === "authentication" && e.outcome === "failure"
   ).length;
   const uniqueHosts = new Set(bundle.events.map((e) => e.host?.hostname).filter(Boolean)).size;
+  const activeEvent = bundle.events[tickerIdx] ?? bundle.events[0];
 
   const orbitNodes = useMemo(
     () =>
@@ -63,164 +76,191 @@ export function OverviewHud() {
     });
   }, [filter]);
 
-  const primaryTiles = visibleWorkspaces.filter((w) => w.tier === "primary");
-  const secondaryTiles = visibleWorkspaces.filter((w) => w.tier === "secondary");
+  const railNodes = useMemo(
+    () =>
+      ["/events", "/detections", "/assets", "/incidents", "/settings"]
+        .map((href) => AEGIS_WORKSPACES.find((w) => w.href === href))
+        .filter((w): w is NonNullable<typeof w> => Boolean(w)),
+    []
+  );
+
   const motionEnabled = snapshot.mode !== "off" && !snapshot.reducedMotion;
 
   return (
     <SpatialStage ariaLabel="AEGIS Endfield-inspired spatial command watch HUD">
-      {/* Depth Layer 1 (-55px): Technical Grid & Frame */}
-      <DepthLayer preset="background" zPx={-55} className="spatial-layer-bg" ariaHidden />
+      {/* Depth Layer -60px: Full-Viewport Atmospheric Grid */}
+      <DepthLayer preset="background" zPx={-60} className="ef-backdrop-layer" ariaHidden />
 
-      {/* Depth Layer 2 (-26px): Large Transparent Concentric Orbital Rings */}
-      <DepthLayer preset="grid" zPx={-26} className="spatial-orbital-backdrop" ariaHidden>
-        <svg className="endfield-backdrop-svg" viewBox="0 0 600 600" fill="none">
-          <circle cx="300" cy="300" r="282" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
+      {/* Depth Layer -28px: Massive Translucent Concentric Circles & Technical Reticle */}
+      <DepthLayer preset="grid" zPx={-28} className="ef-giant-rings-layer" ariaHidden>
+        <svg className="ef-giant-rings-svg" viewBox="0 0 800 800" fill="none">
+          <circle cx="400" cy="400" r="382" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
           <circle
-            cx="300"
-            cy="300"
-            r="254"
+            cx="400"
+            cy="400"
+            r="348"
             stroke="var(--aegis-ring-stroke)"
             strokeWidth="1"
-            strokeDasharray="6 10"
-            className={motionEnabled ? "endfield-ring-spin" : undefined}
+            strokeDasharray="4 10"
+            className={motionEnabled ? "ef-spin-cw" : undefined}
           />
           <circle
-            cx="300"
-            cy="300"
-            r="212"
+            cx="400"
+            cy="400"
+            r="298"
             stroke="var(--aegis-ring-accent)"
-            strokeWidth="1.2"
-            strokeDasharray="48 160 18 90"
-            className={motionEnabled ? "endfield-ring-spin-rev" : undefined}
+            strokeWidth="1.25"
+            strokeDasharray="64 210 22 120"
+            className={motionEnabled ? "ef-spin-ccw" : undefined}
           />
-          <circle cx="300" cy="300" r="168" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
-          <line x1="12" y1="300" x2="588" y2="300" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
-          <line x1="300" y1="12" x2="300" y2="588" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
-          <path d="M52 140 L84 140 M516 460 L548 460" stroke="var(--aegis-ring-accent)" strokeWidth="1.5" />
+          <circle cx="400" cy="400" r="240" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
+          <circle cx="400" cy="400" r="176" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" strokeDasharray="2 6" />
+          <line x1="10" y1="400" x2="790" y2="400" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
+          <line x1="400" y1="10" x2="400" y2="790" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="1" />
+          <line x1="120" y1="120" x2="680" y2="680" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="0.75" />
+          <line x1="680" y1="120" x2="120" y2="680" stroke="var(--aegis-ring-stroke-soft)" strokeWidth="0.75" />
         </svg>
       </DepthLayer>
 
-      {/* Depth Layer 3 & 4: Two-Zone Endfield Watch Command Layout */}
-      <div className="endfield-command-layout">
-        {/* LEFT ZONE: Translucent Circular Watch Hub + 6 Orbiting Menu Buttons */}
-        <DepthLayer preset="hud" zPx={24} className="endfield-orbital-hub">
-          <div className="endfield-dial-stage" aria-label="Orbital circular command menu">
-            <div className="endfield-outer-circle" aria-hidden="true" />
-            <div className="endfield-mid-circle" aria-hidden="true" />
+      {/* TOP HUD BAR: Operator Pill (Left) + Digital Watch Readout & Circular Controls (Right) */}
+      <DepthLayer preset="hud" zPx={24} className="ef-hud-top">
+        <div className="ef-operator-card" aria-label="Operator profile status">
+          <div className="ef-operator-avatar" aria-hidden="true">
+            <span>AE</span>
+          </div>
+          <div>
+            <div className="ef-operator-name">AEGIS // ANALYST-01</div>
+            <div className="ef-operator-meta">
+              <span>UID 001-SECOPS</span>
+              <span>·</span>
+              <span>AUTH FAIL-CLOSED M0</span>
+            </div>
+            <div className="ef-operator-bar" aria-hidden="true">
+              <div className="ef-operator-bar-fill" />
+            </div>
+          </div>
+        </div>
 
-            {/* Core Translucent Glass Circle */}
-            <div className="endfield-core-circle">
-              <span className="endfield-core-tag">AEGIS // WATCH HUD</span>
-              <div className="endfield-core-clock" aria-label="UTC operational clock">
-                {clockUtc}
-              </div>
-              <div className="aegis-mono" style={{ fontSize: 10, color: "var(--aegis-ink-muted)", marginTop: 2 }}>
-                UTC · DEMO FIXTURE
+        <div className="ef-top-right">
+          <div className="ef-watch-readout">
+            <div className="ef-watch-time" aria-label="UTC operational clock">
+              {clockUtc}
+            </div>
+            <div className="ef-watch-sub">UTC · DEMO FIXTURES ONLY · NOT LIVE</div>
+          </div>
+
+          <button
+            type="button"
+            className="ef-circle-btn"
+            onClick={() => {
+              void enableGyroFromUserGesture();
+            }}
+            aria-pressed={snapshot.orientationStatus === "active"}
+            title="Enable hardware orientation gyro (requires HTTPS on iPad)"
+          >
+            <span>GYRO</span>
+          </button>
+
+          <button
+            type="button"
+            className="ef-circle-btn"
+            onClick={() => {
+              recalibrateGyro();
+            }}
+            title="Recalibrate neutral device pose"
+          >
+            <span>ZERO</span>
+          </button>
+
+          <button
+            type="button"
+            className="ef-circle-btn"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            title="Toggle Light / Dark frosted HUD theme"
+          >
+            <span>{theme === "dark" ? "LGT" : "DRK"}</span>
+          </button>
+
+          <Link href="/settings" className="ef-circle-btn" aria-label="Open spatial and platform settings" title="Settings">
+            <HudIcon name="sliders" size={16} />
+          </Link>
+        </div>
+      </DepthLayer>
+
+      {/* CENTER STAGE: Left Circular Orbital Wheel + Center 12-Icon Matrix + Far-Right Circular Rail */}
+      <div className="ef-hud-center">
+        {/* LEFT: Translucent Concentric Circular Menu Wheel */}
+        <DepthLayer preset="hud" zPx={28} className="ef-wheel-column">
+          <div className="ef-wheel-stage" aria-label="Orbital circular command menu">
+            <div className="ef-wheel-outer-glass" aria-hidden="true" />
+            <div className="ef-wheel-dashed-ring" aria-hidden="true" />
+
+            <div className="ef-wheel-core">
+              <span className="ef-wheel-core-eyebrow">ENDFIELD-CLASS HUD</span>
+              <div className="ef-wheel-core-title">WATCH</div>
+              <div className="aegis-mono" style={{ fontSize: 9.5, color: "var(--aegis-ink-muted)", marginTop: 2 }}>
+                SPATIAL {snapshot.mode.toUpperCase()} · {snapshot.maxAngleDeg}°
               </div>
 
-              <div className="endfield-core-stats">
+              <div className="ef-wheel-core-metrics">
                 <div>
-                  <span className="endfield-core-stat-val">{String(totalEvents).padStart(2, "0")}</span>
-                  <span className="endfield-core-stat-lbl">Events</span>
+                  <span className="ef-metric-num">{String(totalEvents).padStart(2, "0")}</span>
+                  <span className="ef-metric-lbl">Events</span>
                 </div>
                 <div>
-                  <span className="endfield-core-stat-val" style={{ color: "var(--aegis-sev-high)" }}>
+                  <span className="ef-metric-num" style={{ color: "var(--aegis-sev-high)" }}>
                     {String(authFailures).padStart(2, "0")}
                   </span>
-                  <span className="endfield-core-stat-lbl">Auth Fail</span>
+                  <span className="ef-metric-lbl">Auth Fail</span>
                 </div>
                 <div>
-                  <span className="endfield-core-stat-val">{String(uniqueHosts).padStart(2, "0")}</span>
-                  <span className="endfield-core-stat-lbl">Hosts</span>
+                  <span className="ef-metric-num">{String(uniqueHosts).padStart(2, "0")}</span>
+                  <span className="ef-metric-lbl">Hosts</span>
                 </div>
               </div>
             </div>
 
-            {/* 6 Translucent Circular Orbital Quick-Menu Nodes */}
+            {/* 6 Floating Transparent Circular Menu Orbs */}
             {orbitNodes.map((node) => (
               <Link
                 key={node.code}
                 href={node.href}
-                className={`endfield-orbit-node orbit-pos-${node.orbitSlot}`}
+                className={`ef-orbit-orb ef-orb-${node.orbitSlot}`}
                 title={`${node.title} (${node.milestone})`}
                 aria-label={`${node.title} workspace`}
               >
-                <HudIcon name={node.icon} size={17} />
-                <span className="endfield-orbit-node-label">{node.shortLabel}</span>
+                <HudIcon name={node.icon} size={20} />
+                <span className="ef-orbit-orb-label">{node.shortLabel}</span>
               </Link>
             ))}
           </div>
 
-          {/* Translucent Spatial Motion Control Pill */}
-          <section className="endfield-motion-pill" aria-label="Quick spatial motion controls">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <span className="aegis-mono" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em" }}>
-                SPATIAL ENGINE // {snapshot.mode.toUpperCase()} ({snapshot.maxAngleDeg}°)
-              </span>
-              <span className="aegis-nav-badge">{snapshot.activeSource.toUpperCase()}</span>
+          <div className="ef-status-pills">
+            <div className="ef-status-pill">
+              <span style={{ color: "var(--aegis-ink-muted)" }}>INPUT</span>
+              <strong>{snapshot.activeSource.toUpperCase()}</strong>
             </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {MODES.map((m) => {
-                const active = snapshot.mode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={`aegis-btn ${active ? "aegis-btn-accent" : ""}`}
-                    aria-pressed={active}
-                    onClick={() => setMode(m.id)}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
+            <div className="ef-status-pill">
+              <span style={{ color: "var(--aegis-ink-muted)" }}>GYRO</span>
+              <strong>{snapshot.orientationStatus.toUpperCase()}</strong>
             </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              <button
-                type="button"
-                className="aegis-btn aegis-btn-accent"
-                onClick={() => {
-                  void enableGyroFromUserGesture();
-                }}
-              >
-                Enable Gyro
-              </button>
-              <button
-                type="button"
-                className="aegis-btn"
-                onClick={() => {
-                  recalibrateGyro();
-                }}
-              >
-                Recalibrate
-              </button>
-              <Link href="/settings" className="aegis-btn">
-                Full Settings
-              </Link>
-            </div>
-
-            <div className="aegis-mono" style={{ fontSize: 10.5, color: "var(--aegis-ink-muted)", lineHeight: 1.4 }}>
-              GYRO: {snapshot.orientationStatus.toUpperCase()} — {snapshot.orientationDetail}
-            </div>
-          </section>
+          </div>
         </DepthLayer>
 
-        {/* RIGHT ZONE: Complete 12-Module Translucent Menu Matrix + Live Fixture Strip */}
-        <DepthLayer preset="workspace" zPx={10} className="endfield-menu-zone">
-          <div className="endfield-zone-header">
+        {/* CENTER-RIGHT: Iconic Endfield 4x3 Translucent Glass Icon Menu Grid */}
+        <DepthLayer preset="workspace" zPx={12} className="ef-menu-panel">
+          <div className="ef-menu-header-strip">
             <div>
-              <div className="aegis-mono" style={{ fontSize: 10.5, color: "var(--aegis-accent)", letterSpacing: "0.12em" }}>
-                UNIFIED OPERATIONS MATRIX // 12 MODULES
+              <div className="aegis-mono" style={{ fontSize: 10, color: "var(--aegis-accent)", letterSpacing: "0.14em" }}>
+                SYSTEM TERMINAL // 12 WORKSPACES
               </div>
-              <h1 className="aegis-mono" style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 800, letterSpacing: "0.06em" }}>
+              <h1 className="aegis-mono" style={{ margin: "2px 0 0", fontSize: 17, fontWeight: 800, letterSpacing: "0.08em" }}>
                 TACTICAL COMMAND MENU
               </h1>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter menu modules">
+            <div className="ef-filter-pills" role="group" aria-label="Filter menu modules">
               {(
                 [
                   { id: "all", label: "ALL [12]" },
@@ -232,7 +272,7 @@ export function OverviewHud() {
                 <button
                   key={tab.id}
                   type="button"
-                  className={`aegis-btn ${filter === tab.id ? "aegis-btn-accent" : ""}`}
+                  className="ef-filter-pill"
                   aria-pressed={filter === tab.id}
                   onClick={() => setFilter(tab.id)}
                 >
@@ -242,103 +282,85 @@ export function OverviewHud() {
             </div>
           </div>
 
-          {primaryTiles.length > 0 ? (
-            <div className="endfield-menu-grid-primary" aria-label="Primary operational modules">
-              {primaryTiles.map((ws) => (
-                <Link key={ws.code} href={ws.href} className="endfield-menu-tile">
-                  <div className="endfield-tile-top">
-                    <div>
-                      <div className="endfield-tile-code">{`${ws.code} // ${ws.priority}`}</div>
-                      <h2 className="endfield-tile-name">{ws.title}</h2>
-                      <p className="endfield-tile-desc">{ws.subtitle}</p>
-                    </div>
-                    <span className="endfield-tile-circle-icon">
-                      <HudIcon name={ws.icon} size={18} />
-                    </span>
-                  </div>
-                  <div className="endfield-tile-meta">
-                    <span>
-                      <span
-                        className="endfield-status-dot"
-                        style={{
-                          background:
-                            ws.status === "ACTIVE" ? "var(--aegis-status-ok)" : "var(--aegis-ink-muted)"
-                        }}
-                      />
-                      {ws.status === "ACTIVE" ? "READY · DEMO" : `SCHEDULED ${ws.milestone}`}
-                    </span>
-                    <span>OPEN →</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : null}
-
-          {secondaryTiles.length > 0 ? (
-            <div className="endfield-menu-grid-secondary" aria-label="Extended tactical modules">
-              {secondaryTiles.map((ws) => (
-                <Link
-                  key={ws.code}
-                  href={ws.href}
-                  className="endfield-menu-tile endfield-menu-tile-compact"
-                >
-                  <div className="endfield-tile-top">
-                    <div>
-                      <div className="endfield-tile-code">{ws.code}</div>
-                      <h2 className="endfield-tile-name" style={{ fontSize: 12 }}>
-                        {ws.title}
-                      </h2>
-                    </div>
-                    <span className="endfield-tile-circle-icon" style={{ width: 32, height: 32 }}>
-                      <HudIcon name={ws.icon} size={15} />
-                    </span>
-                  </div>
-                  <div className="endfield-tile-meta">
-                    <span>{ws.priority} · {ws.milestone}</span>
-                    <span>{ws.status === "ACTIVE" ? "LIVE" : "SPEC"}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : null}
-
-          {/* Live Synthetic Telemetry Stream Preview */}
-          <section className="endfield-feed-strip" aria-label="Recent synthetic telemetry preview">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-              <span className="aegis-mono" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em" }}>
-                RECENT SYNTHETIC SIGNALS (DEMO_ONLY=TRUE · ALERT != COMPROMISE)
-              </span>
-              <Link href="/events" className="aegis-btn aegis-btn-accent">
-                Inspect Flat Log →
-              </Link>
-            </div>
-            <div style={{ display: "grid", gap: 6 }}>
-              {bundle.events.slice(0, 3).map((evt) => (
-                <div
-                  key={evt.event_id}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "auto minmax(0, 1fr) auto",
-                    gap: 10,
-                    alignItems: "center",
-                    padding: "7px 10px",
-                    background: "var(--aegis-glass-circle)",
-                    border: "1px solid var(--aegis-border-hairline)"
-                  }}
-                >
-                  <SeverityBadge severity={evt.severity ?? "info"} />
-                  <div className="aegis-mono" style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {evt.source} :: {evt.action} [{evt.outcome}] · {evt.host?.hostname} · {evt.actor?.user}
-                  </div>
-                  <span className="aegis-mono" style={{ fontSize: 10.5, color: "var(--aegis-ink-muted)" }}>
-                    {evt.observed_at.slice(11, 19)}Z
-                  </span>
+          <div className="ef-icon-grid" aria-label="Tactical menu tiles">
+            {visibleWorkspaces.map((ws) => (
+              <Link
+                key={ws.code}
+                href={ws.href}
+                className="ef-icon-tile"
+                title={ws.subtitle}
+              >
+                <div className="ef-tile-toprow">
+                  <span>{ws.code.replace("MOD-", "")}</span>
+                  <span
+                    className="ef-tile-live-dot"
+                    style={{
+                      background:
+                        ws.status === "ACTIVE" ? "var(--aegis-status-ok)" : "var(--aegis-border-strong)"
+                    }}
+                    title={ws.status === "ACTIVE" ? "Active prototype module" : `Scheduled ${ws.milestone}`}
+                  />
                 </div>
-              ))}
-            </div>
-          </section>
+
+                <span className="ef-tile-circle-medallion">
+                  <HudIcon name={ws.icon} size={22} />
+                </span>
+
+                <div>
+                  <h2 className="ef-tile-title">{ws.title}</h2>
+                  <div className="ef-tile-sub">{`${ws.priority} · ${ws.milestone}`}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </DepthLayer>
+
+        {/* FAR-RIGHT: Vertical Circular Quick-Switch Rail */}
+        <DepthLayer preset="hud" zPx={20} className="ef-right-rail">
+          {railNodes.map((node) => (
+            <Link
+              key={node.code}
+              href={node.href}
+              className="ef-circle-btn"
+              title={`${node.title} (${node.code})`}
+              aria-label={`Quick jump to ${node.title}`}
+            >
+              <HudIcon name={node.icon} size={16} />
+            </Link>
+          ))}
         </DepthLayer>
       </div>
+
+      {/* BOTTOM HUD BAR: Single-Line Synthetic Event Ticker + Spatial Mode Switcher */}
+      <DepthLayer preset="hud" zPx={18} className="ef-hud-bottom">
+        <div className="ef-ticker-bar" aria-label="Synthetic event log ticker">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <SeverityBadge severity={activeEvent?.severity ?? "info"} />
+            <span className="ef-ticker-text">
+              {activeEvent
+                ? `${activeEvent.source} :: ${activeEvent.action} [${activeEvent.outcome}] · ${activeEvent.host?.hostname ?? "lab"} · ${activeEvent.actor?.user ?? "n/a"}`
+                : "No synthetic events loaded"}
+            </span>
+          </div>
+          <Link href="/events" className="ef-filter-pill" style={{ whiteSpace: "nowrap" }}>
+            EVENT LOG →
+          </Link>
+        </div>
+
+        <div className="ef-bottom-controls" role="group" aria-label="Spatial motion mode">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="ef-filter-pill"
+              aria-pressed={snapshot.mode === m.id}
+              onClick={() => setMode(m.id)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </DepthLayer>
     </SpatialStage>
   );
 }

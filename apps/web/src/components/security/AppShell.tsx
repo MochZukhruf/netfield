@@ -1,57 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { HudIcon } from "./HudIcons";
 import { useTheme } from "./ThemeProvider";
 import { ScreenSpaceOverlay } from "@/components/spatial/ScreenSpaceOverlay";
 import { AEGIS_WORKSPACES } from "@/lib/workspaces";
 
-const TOP_NAV_HREFS = ["/overview", "/events", "/detections", "/assets", "/incidents", "/settings"];
-
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const quickLinks = TOP_NAV_HREFS.map((href) =>
-    AEGIS_WORKSPACES.find((w) => w.href === href)
-  ).filter((w): w is NonNullable<typeof w> => Boolean(w));
+  const isWatchHud = pathname === "/" || pathname === "/overview";
+
+  // EndfieldHUD-inspired hotkey: Backquote (`) jumps back to Watch Menu HUD when not typing in an input
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "`" || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+        return;
+      }
+      if (!isWatchHud) {
+        event.preventDefault();
+        router.push("/overview");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isWatchHud, router]);
+
+  if (isWatchHud) {
+    return (
+      <div className="aegis-shell">
+        <main className="aegis-main-watch" id="main-content">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
+  const currentWs = AEGIS_WORKSPACES.find((w) => w.href === pathname);
 
   return (
     <div className="aegis-shell">
-      <div className="aegis-demo-banner" role="region" aria-label="Environment notice">
-        <span>AEGIS M0/M1 PROTOTYPE — DEMO FIXTURES ONLY (NOT LIVE TELEMETRY)</span>
-        <span>LOCAL MOTION ONLY · ZERO TELEMETRY UPLOAD · IPAD GYRO GATE: PENDING HARDWARE TEST</span>
-      </div>
-
       <header className="aegis-topbar">
         <div className="aegis-topbar-left">
-          <Link href="/overview" className="aegis-brand-inline" aria-label="AEGIS Watch HUD Home">
-            <span className="aegis-brand-orb" aria-hidden="true">AE</span>
-            <span>
-              <span className="aegis-brand-title">AEGIS</span>
-              <span className="aegis-brand-sub">SECOPS WATCH HUD v0.1</span>
-            </span>
+          <Link href="/overview" className="aegis-btn aegis-btn-accent" aria-label="Return to Watch Menu HUD">
+            ← WATCH MENU [`]
           </Link>
-
-          <nav className="aegis-top-nav" aria-label="Primary workspaces">
-            {quickLinks.map((item) => {
-              const active = pathname === item.href || (item.href === "/overview" && pathname === "/");
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="aegis-top-pill"
-                  aria-current={active ? "page" : undefined}
-                >
-                  <HudIcon name={item.icon} size={13} />
-                  <span>{item.shortLabel}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <span className="aegis-mono" style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em" }}>
+            {currentWs ? `${currentWs.code} · ${currentWs.title.toUpperCase()}` : pathname.toUpperCase()}
+          </span>
+          <span className="aegis-nav-badge">DEMO FIXTURES ONLY</span>
         </div>
 
         <div className="aegis-header-meta">
@@ -62,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMenuOpen(true)}
             aria-label="Open all 12 modules tactical menu"
           >
-            ALL MODULES [12]
+            MODULES [12]
           </button>
           <button
             type="button"
@@ -84,25 +88,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         title="AEGIS Tactical Module Directory [12]"
         onClose={() => setMenuOpen(false)}
       >
-        <div style={{ display: "grid", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
           {AEGIS_WORKSPACES.map((ws) => (
             <Link
               key={ws.code}
               href={ws.href}
-              className="endfield-menu-tile endfield-menu-tile-compact"
+              className="ef-icon-tile"
+              style={{ minHeight: 104 }}
               onClick={() => setMenuOpen(false)}
             >
-              <div className="endfield-tile-top">
-                <div>
-                  <div className="endfield-tile-code">
-                    {ws.code} · {ws.priority} · {ws.milestone}
-                  </div>
-                  <div className="endfield-tile-name">{ws.title}</div>
-                  <p className="endfield-tile-desc">{ws.subtitle}</p>
-                </div>
-                <span className="endfield-tile-circle-icon">
-                  <HudIcon name={ws.icon} size={17} />
-                </span>
+              <div className="ef-tile-toprow">
+                <span>{ws.code}</span>
+                <span>{ws.priority}</span>
+              </div>
+              <span className="ef-tile-circle-medallion" style={{ width: 40, height: 40 }}>
+                <HudIcon name={ws.icon} size={17} />
+              </span>
+              <div>
+                <div className="ef-tile-title">{ws.title}</div>
+                <div className="ef-tile-sub">{ws.milestone}</div>
               </div>
             </Link>
           ))}

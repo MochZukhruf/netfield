@@ -52,7 +52,7 @@ select {
 }
 
 /* ==========================================================================
-   ENDFIELD-INSPIRED FLOATING SHELL (Full-Width Tactical Bar + Quick Dock)
+   SHELL: FULL-BLEED WATCH HUD MODE vs SLIM SUB-WORKSPACE BAR
    ========================================================================== */
 .aegis-shell {
   min-height: 100dvh;
@@ -60,118 +60,27 @@ select {
   flex-direction: column;
 }
 
-.aegis-demo-banner {
-  background: var(--aegis-accent);
-  color: var(--aegis-ink-on-accent);
-  font-family: var(--aegis-font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 5px 18px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .aegis-topbar {
   position: sticky;
   top: 0;
   z-index: 200;
   background: var(--aegis-glass-bg-strong);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--aegis-border-hairline);
-  padding: 10px 20px;
+  padding: 8px 18px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .aegis-topbar-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
-}
-
-.aegis-brand-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding-right: 14px;
-  border-right: 1px solid var(--aegis-border-hairline);
-}
-
-.aegis-brand-orb {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid var(--aegis-accent);
-  background: var(--aegis-accent-dim);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--aegis-font-mono);
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--aegis-ink-primary);
-}
-
-.aegis-brand-title {
-  font-family: var(--aegis-font-mono);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  line-height: 1.1;
-}
-
-.aegis-brand-sub {
-  display: block;
-  font-family: var(--aegis-font-mono);
-  font-size: 9.5px;
-  color: var(--aegis-ink-muted);
-  letter-spacing: 0.1em;
-}
-
-.aegis-top-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.aegis-top-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--aegis-border-hairline);
-  background: var(--aegis-glass-circle);
-  font-family: var(--aegis-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--aegis-ink-secondary);
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
-}
-
-.aegis-top-pill:hover {
-  border-color: var(--aegis-accent);
-  background: var(--aegis-glass-circle-hover);
-  color: var(--aegis-ink-primary);
-}
-
-.aegis-top-pill[aria-current="page"] {
-  border-color: var(--aegis-accent);
-  background: var(--aegis-accent);
-  color: var(--aegis-ink-on-accent);
-  font-weight: 800;
 }
 
 .aegis-header-meta {
@@ -184,15 +93,16 @@ select {
 .aegis-nav-badge {
   font-family: var(--aegis-font-mono);
   font-size: 10px;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border: 1px solid var(--aegis-border-hairline);
-  color: var(--aegis-ink-muted);
-  letter-spacing: 0.05em;
+  background: var(--aegis-glass-circle-soft);
+  color: var(--aegis-ink-secondary);
+  letter-spacing: 0.06em;
 }
 
 .aegis-main {
   flex: 1 1 auto;
-  padding: 20px clamp(14px, 2.6vw, 32px) 28px;
+  padding: 18px clamp(14px, 2.4vw, 28px) 28px;
   min-width: 0;
   position: relative;
   width: 100%;
@@ -200,22 +110,23 @@ select {
   margin: 0 auto;
 }
 
+.aegis-main-watch {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  max-width: none;
+}
+
 /* ==========================================================================
-   INDUSTRIAL PANELS, GLASS CARDS & CONTROLS
+   BASE CONTROLS, PANELS & SEVERITY BADGES
    ========================================================================== */
 .aegis-panel {
   background: var(--aegis-glass-bg);
   border: 1px solid var(--aegis-border-hairline);
   position: relative;
-}
-
-.aegis-glass-blur {
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.aegis-panel-clipped {
-  clip-path: var(--aegis-clip-panel);
 }
 
 .aegis-panel-header {
@@ -225,7 +136,7 @@ select {
   gap: 8px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--aegis-border-hairline);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .aegis-panel-title {
@@ -251,11 +162,12 @@ select {
   background: var(--aegis-glass-bg-strong);
   color: var(--aegis-ink-primary);
   font-family: var(--aegis-font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.05em;
   cursor: pointer;
   clip-path: var(--aegis-clip-button);
-  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .aegis-btn:hover:not(:disabled) {
@@ -275,26 +187,8 @@ select {
 }
 
 .aegis-btn-accent:hover:not(:disabled) {
-  filter: brightness(1.06);
   background: var(--aegis-accent);
-}
-
-.aegis-btn-circle {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--aegis-border-strong);
-  background: var(--aegis-glass-circle);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
-}
-
-.aegis-btn-circle:hover {
-  border-color: var(--aegis-accent);
-  background: var(--aegis-glass-circle-hover);
+  filter: brightness(1.06);
 }
 
 .aegis-input,
@@ -310,7 +204,6 @@ select {
   font-family: var(--aegis-font-mono);
 }
 
-/* Severity Badges (Color + Icon + Text Label — UI-01) */
 .aegis-sev {
   display: inline-flex;
   align-items: center;
@@ -330,21 +223,30 @@ select {
 .aegis-sev-info { color: var(--aegis-sev-info); background: var(--aegis-sev-info-bg); }
 
 /* ==========================================================================
-   SPATIAL STAGE & ENDFIELD ORBITAL WATCH MENU (UI-02..UI-07)
-   Note: Never apply backdrop-filter/overflow:hidden directly on preserve-3d ancestors.
+   TRUE ENDFIELD / ENDFIELDHUD FULL-SCREEN WATCH MENU OVERLAY (UI-02..UI-07)
    ========================================================================== */
 .spatial-stage-viewport {
   perspective: var(--spatial-perspective);
-  perspective-origin: 50% 48%;
+  perspective-origin: 50% 50%;
   position: relative;
   width: 100%;
-  min-height: 600px;
-  padding: 18px 6px 26px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(14px, 2.2vw, 28px);
 }
 
 .spatial-stage-scene {
   position: relative;
   width: 100%;
+  max-width: 1460px;
+  min-height: calc(100dvh - 56px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
   transform-style: preserve-3d;
   transform: rotateX(var(--spatial-rx)) rotateY(var(--spatial-ry));
   will-change: transform;
@@ -361,74 +263,213 @@ select {
   transform: translate3d(0, 0, var(--layer-z, 0px));
 }
 
-.spatial-layer-bg {
+/* Layer -60px: Full atmospheric tactical grid + subtle bokeh orbs for glass blur */
+.ef-backdrop-layer {
   position: absolute;
-  inset: -12px;
+  inset: -16px;
   pointer-events: none;
   background-image:
     linear-gradient(to right, var(--aegis-bg-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--aegis-bg-grid-line) 1px, transparent 1px);
-  background-size: 36px 36px;
-  border: 1px solid var(--aegis-border-hairline);
+  background-size: 44px 44px;
 }
 
-.spatial-orbital-backdrop {
+/* Layer -28px: Iconic Giant Transparent Concentric Circles & Crosshair Geometry */
+.ef-giant-rings-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  padding-left: clamp(0px, 4vw, 56px);
+  justify-content: center;
 }
 
-.endfield-backdrop-svg {
-  width: min(560px, 86vw);
-  height: min(560px, 86vw);
-  opacity: 0.72;
+.ef-giant-rings-svg {
+  width: min(820px, 94vw);
+  height: min(820px, 94vw);
+  opacity: 0.85;
 }
 
-@keyframes aegis-orbit-slow {
+@keyframes ef-slow-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
 
-.endfield-ring-spin {
+.ef-spin-cw {
   transform-origin: 50% 50%;
-  animation: aegis-orbit-slow 90s linear infinite;
+  animation: ef-slow-spin 110s linear infinite;
 }
 
-.endfield-ring-spin-rev {
+.ef-spin-ccw {
   transform-origin: 50% 50%;
-  animation: aegis-orbit-slow 135s linear infinite reverse;
+  animation: ef-slow-spin 160s linear infinite reverse;
 }
 
-/* Main Two-Zone Watch Command Layout: Left Circular Orbital Hub + Right Multi-Menu Matrix */
-.endfield-command-layout {
+/* TOP HUD ROW: Left Operator Identity Strip + Right Watch Clock & Circular Utilities */
+.ef-hud-top {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(310px, 400px) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
   transform-style: preserve-3d;
-  padding: 10px 14px;
 }
 
-/* Left Zone: Translucent Concentric Watch Hub + Circular Orbital Quick-Access Ring */
-.endfield-orbital-hub {
-  position: relative;
+.ef-operator-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--aegis-border-strong);
+  background: var(--aegis-glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+
+.ef-operator-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2px solid var(--aegis-accent);
+  background: var(--aegis-glass-circle);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  padding-top: 8px;
+  justify-content: center;
+  font-family: var(--aegis-font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.ef-operator-name {
+  font-family: var(--aegis-font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+}
+
+.ef-operator-meta {
+  font-family: var(--aegis-font-mono);
+  font-size: 10px;
+  color: var(--aegis-ink-muted);
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ef-operator-bar {
+  margin-top: 5px;
+  width: 170px;
+  height: 3px;
+  background: var(--aegis-border-hairline);
+  overflow: hidden;
+}
+
+.ef-operator-bar-fill {
+  height: 100%;
+  width: 68%;
+  background: var(--aegis-accent);
+}
+
+.ef-top-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ef-watch-readout {
+  text-align: right;
+  padding: 6px 14px;
+  border-right: 2px solid var(--aegis-accent);
+  background: var(--aegis-glass-circle-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ef-watch-time {
+  font-family: var(--aegis-font-mono);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.ef-watch-sub {
+  font-family: var(--aegis-font-mono);
+  font-size: 10px;
+  color: var(--aegis-ink-muted);
+  letter-spacing: 0.1em;
+  margin-top: 3px;
+}
+
+/* Circular Glass Utility Buttons (Endfield corner icons) */
+.ef-circle-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--aegis-border-strong);
+  background: var(--aegis-glass-circle);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--aegis-ink-primary);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  font-family: var(--aegis-font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.ef-circle-btn:hover,
+.ef-circle-btn:focus-visible,
+.ef-circle-btn[aria-pressed="true"] {
+  border-color: var(--aegis-accent);
+  background: var(--aegis-glass-circle-hover);
+  box-shadow: 0 0 18px var(--aegis-accent-glow);
+  transform: scale(1.06);
+}
+
+/* ==========================================================================
+   CENTER STAGE: LEFT TRANSPARENT CIRCULAR RADAR + ORBITAL BUTTONS
+                 CENTER-RIGHT ENDFIELD ICON MENU MATRIX (12 MODULES)
+                 FAR-RIGHT VERTICAL CIRCULAR RAIL
+   ========================================================================== */
+.ef-hud-center {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(310px, 390px) minmax(0, 1fr) 64px;
+  gap: 24px;
+  align-items: center;
   transform-style: preserve-3d;
 }
 
-.endfield-dial-stage {
+/* LEFT: Giant Translucent Circular Wheel with 6 Orbiting Glass Menu Circles */
+.ef-wheel-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  transform-style: preserve-3d;
+}
+
+.ef-wheel-stage {
   position: relative;
-  width: 340px;
-  height: 340px;
+  width: 356px;
+  height: 356px;
   max-width: 100%;
   display: flex;
   align-items: center;
@@ -436,290 +477,353 @@ select {
   transform-style: preserve-3d;
 }
 
-.endfield-outer-circle {
+.ef-wheel-outer-glass {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   border: 1px solid var(--aegis-ring-stroke);
-  background: radial-gradient(circle, var(--aegis-glass-circle) 0%, transparent 72%);
+  background: radial-gradient(circle, var(--aegis-glass-circle-soft) 0%, rgba(255, 255, 255, 0.01) 66%, transparent 100%);
+  box-shadow: inset 0 0 42px rgba(255, 255, 255, 0.04);
   pointer-events: none;
 }
 
-.endfield-mid-circle {
+.ef-wheel-dashed-ring {
   position: absolute;
-  inset: 34px;
+  inset: 28px;
   border-radius: 50%;
   border: 1px dashed var(--aegis-ring-stroke);
   pointer-events: none;
 }
 
-.endfield-core-circle {
+.ef-wheel-core {
   position: relative;
-  width: 214px;
-  height: 214px;
+  width: 196px;
+  height: 196px;
   border-radius: 50%;
   border: 1px solid var(--aegis-border-strong);
-  background: var(--aegis-glass-bg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--aegis-glass-circle);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 18px;
-  box-shadow: inset 0 0 0 6px var(--aegis-ring-stroke-soft), 0 12px 36px rgba(0, 0, 0, 0.24);
+  padding: 16px;
+  box-shadow:
+    inset 0 0 0 8px var(--aegis-ring-stroke-soft),
+    0 18px 46px rgba(0, 0, 0, 0.28);
 }
 
-.endfield-core-clock {
+.ef-wheel-core-eyebrow {
   font-family: var(--aegis-font-mono);
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.1;
-}
-
-.endfield-core-tag {
-  font-family: var(--aegis-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 0.18em;
   color: var(--aegis-accent);
-  margin-bottom: 6px;
+  text-transform: uppercase;
 }
 
-.endfield-core-stats {
+.ef-wheel-core-title {
+  font-family: var(--aegis-font-mono);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  margin-top: 2px;
+}
+
+.ef-wheel-core-metrics {
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--aegis-border-hairline);
   width: 100%;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: 2px;
   font-family: var(--aegis-font-mono);
 }
 
-.endfield-core-stat-val {
+.ef-metric-num {
   font-size: 14px;
   font-weight: 800;
   display: block;
 }
 
-.endfield-core-stat-lbl {
-  font-size: 8.5px;
+.ef-metric-lbl {
+  font-size: 8px;
   color: var(--aegis-ink-muted);
   text-transform: uppercase;
 }
 
-/* Satellite Translucent Circular Buttons positioned around the orbital ring */
-.endfield-orbit-node {
+/* 6 Large Translucent Circular Menu Orbs Orbiting the Transparent Wheel */
+.ef-orbit-orb {
   position: absolute;
-  width: 56px;
-  height: 56px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   border: 1px solid var(--aegis-border-strong);
-  background: var(--aegis-glass-bg-strong);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--aegis-glass-circle);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  cursor: pointer;
+  gap: 3px;
   color: var(--aegis-ink-primary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
-.endfield-orbit-node:hover,
-.endfield-orbit-node:focus-visible {
+.ef-orbit-orb:hover,
+.ef-orbit-orb:focus-visible {
   border-color: var(--aegis-accent);
   background: var(--aegis-glass-circle-hover);
-  box-shadow: 0 0 18px var(--aegis-accent-glow);
-  transform: scale(1.09);
+  box-shadow: 0 0 24px var(--aegis-accent-glow);
+  transform: scale(1.1);
 }
 
-.endfield-orbit-node-label {
+.ef-orbit-orb-label {
   font-family: var(--aegis-font-mono);
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-/* 6 orbital anchor points on the 340px ring */
-.orbit-pos-1 { top: -8px; left: 50%; margin-left: -28px; }
-.orbit-pos-2 { top: 66px; right: -4px; }
-.orbit-pos-3 { bottom: 66px; right: -4px; }
-.orbit-pos-4 { bottom: -8px; left: 50%; margin-left: -28px; }
-.orbit-pos-5 { bottom: 66px; left: -4px; }
-.orbit-pos-6 { top: 66px; left: -4px; }
+.ef-orb-1 { top: -10px; left: 50%; margin-left: -34px; }
+.ef-orb-2 { top: 64px; right: -8px; }
+.ef-orb-3 { bottom: 64px; right: -8px; }
+.ef-orb-4 { bottom: -10px; left: 50%; margin-left: -34px; }
+.ef-orb-5 { bottom: 64px; left: -8px; }
+.ef-orb-6 { top: 64px; left: -8px; }
 
-/* EndfieldHUD-inspired expandable circular motion pill */
-.endfield-motion-pill {
+/* Compact Translucent Telemetry Pills Under Wheel (EndfieldHUD System Monitor vibe) */
+.ef-status-pills {
   width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ef-status-pill {
+  padding: 8px 12px;
+  border-radius: 999px;
   border: 1px solid var(--aegis-border-hairline);
   background: var(--aegis-glass-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  padding: 12px 14px;
-  clip-path: var(--aegis-clip-panel);
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--aegis-font-mono);
+  font-size: 10.5px;
 }
 
-/* Right Zone: Asymmetric Translucent Multi-Menu Grid (All 12 Workspaces) */
-.endfield-menu-zone {
+/* CENTER-RIGHT: Iconic Endfield 4x3 Translucent Square Icon Menu Grid */
+.ef-menu-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   transform-style: preserve-3d;
 }
 
-.endfield-zone-header {
+.ef-menu-header-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--aegis-border-hairline);
 }
 
-.endfield-menu-grid-primary {
+.ef-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ef-filter-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--aegis-border-hairline);
+  background: var(--aegis-glass-circle-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: var(--aegis-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  color: var(--aegis-ink-secondary);
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.ef-filter-pill:hover {
+  border-color: var(--aegis-accent);
+  color: var(--aegis-ink-primary);
+}
+
+.ef-filter-pill[aria-pressed="true"] {
+  border-color: var(--aegis-accent);
+  background: var(--aegis-accent);
+  color: var(--aegis-ink-on-accent);
+}
+
+.ef-icon-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   transform-style: preserve-3d;
 }
 
-.endfield-menu-grid-secondary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  transform-style: preserve-3d;
-}
-
-.endfield-menu-tile {
+/* Individual Endfield-style Square Translucent Glass Menu Tile */
+.ef-icon-tile {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 14px;
+  min-height: 124px;
+  padding: 12px;
   border: 1px solid var(--aegis-border-hairline);
   background: var(--aegis-glass-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   clip-path: var(--aegis-clip-tile);
-  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
-  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 
-.endfield-menu-tile-compact {
-  min-height: 92px;
-  padding: 12px;
-}
-
-.endfield-menu-tile::before {
+.ef-icon-tile::after {
   content: "";
   position: absolute;
   top: 0;
-  left: 0;
-  width: 3px;
-  height: 100%;
-  background: transparent;
-  transition: background-color 150ms ease;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid transparent;
+  border-right: 2px solid transparent;
+  transition: border-color 150ms ease;
 }
 
-.endfield-menu-tile:hover,
-.endfield-menu-tile:focus-visible {
+.ef-icon-tile:hover,
+.ef-icon-tile:focus-visible {
   border-color: var(--aegis-accent);
   background: var(--aegis-glass-bg-hover);
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24), inset 0 0 0 1px var(--aegis-accent-dim);
 }
 
-.endfield-menu-tile:hover::before,
-.endfield-menu-tile:focus-visible::before {
-  background: var(--aegis-accent);
+.ef-icon-tile:hover::after,
+.ef-icon-tile:focus-visible::after {
+  border-color: var(--aegis-accent);
 }
 
-.endfield-tile-top {
+.ef-tile-toprow {
+  width: 100%;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  font-family: var(--aegis-font-mono);
+  font-size: 9.5px;
+  color: var(--aegis-ink-muted);
+  letter-spacing: 0.08em;
 }
 
-.endfield-tile-circle-icon {
-  width: 38px;
-  height: 38px;
+.ef-tile-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.ef-tile-circle-medallion {
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: 1px solid var(--aegis-border-strong);
   background: var(--aegis-glass-circle);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
 }
 
-.endfield-menu-tile:hover .endfield-tile-circle-icon {
+.ef-icon-tile:hover .ef-tile-circle-medallion {
   border-color: var(--aegis-accent);
   background: var(--aegis-glass-circle-hover);
+  transform: scale(1.06);
 }
 
-.endfield-tile-code {
+.ef-tile-title {
   font-family: var(--aegis-font-mono);
-  font-size: 10px;
-  color: var(--aegis-ink-muted);
-  letter-spacing: 0.08em;
-}
-
-.endfield-tile-name {
-  font-family: var(--aegis-font-mono);
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   margin: 0;
 }
 
-.endfield-tile-desc {
-  font-size: 11.5px;
-  color: var(--aegis-ink-secondary);
-  margin: 2px 0 0;
-  line-height: 1.35;
+.ef-tile-sub {
+  font-family: var(--aegis-font-mono);
+  font-size: 9px;
+  color: var(--aegis-ink-muted);
+  letter-spacing: 0.05em;
+  margin-top: 2px;
 }
 
-.endfield-tile-meta {
+/* FAR-RIGHT: Vertical Circular Quick-Action Dock */
+.ef-right-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* BOTTOM HUD BAR: Translucent Live Event Log Strip + Spatial Mode Controls */
+.ef-hud-bottom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transform-style: preserve-3d;
+}
+
+.ef-ticker-bar {
+  flex: 1 1 420px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  font-family: var(--aegis-font-mono);
-  font-size: 10px;
-  color: var(--aegis-ink-muted);
-  padding-top: 6px;
-  border-top: 1px solid var(--aegis-border-hairline);
-}
-
-.endfield-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  display: inline-block;
-  margin-right: 5px;
-}
-
-/* Telemetry Feed Strip below menu */
-.endfield-feed-strip {
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: 999px;
   border: 1px solid var(--aegis-border-hairline);
   background: var(--aegis-glass-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  padding: 12px 14px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  min-width: 0;
+}
+
+.ef-ticker-text {
+  font-family: var(--aegis-font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--aegis-ink-secondary);
+}
+
+.ef-bottom-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 /* ==========================================================================
@@ -779,9 +883,9 @@ select {
   position: fixed;
   inset: 0;
   z-index: 900;
-  background: rgba(10, 12, 13, 0.7);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(8, 10, 12, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   justify-content: flex-end;
   transform: none;
@@ -798,43 +902,47 @@ select {
 }
 
 /* ==========================================================================
-   RESPONSIVE BREAKPOINTS (Desktop & iPad Portrait/Landscape — UI-01)
+   RESPONSIVE (Desktop, iPad Landscape & Portrait, Mobile — UI-01)
    ========================================================================== */
-@media (max-width: 1140px) {
-  .endfield-command-layout {
+@media (max-width: 1180px) {
+  .ef-hud-center {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
 
-  .endfield-menu-grid-secondary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ef-right-rail {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .ef-icon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
-  .endfield-dial-stage {
-    width: 292px;
-    height: 292px;
+@media (max-width: 680px) {
+  .ef-wheel-stage {
+    width: 300px;
+    height: 300px;
   }
 
-  .endfield-core-circle {
-    width: 178px;
-    height: 178px;
-    padding: 12px;
+  .ef-wheel-core {
+    width: 168px;
+    height: 168px;
+    padding: 10px;
   }
 
-  .endfield-core-clock {
-    font-size: 21px;
+  .ef-orbit-orb {
+    width: 56px;
+    height: 56px;
   }
 
-  .endfield-orbit-node {
-    width: 48px;
-    height: 48px;
-  }
+  .ef-orb-1 { margin-left: -28px; }
+  .ef-orb-4 { margin-left: -28px; }
 
-  .endfield-menu-grid-primary,
-  .endfield-menu-grid-secondary {
-    grid-template-columns: minmax(0, 1fr);
+  .ef-icon-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -844,8 +952,8 @@ select {
     transform-style: flat !important;
   }
 
-  .endfield-ring-spin,
-  .endfield-ring-spin-rev {
+  .ef-spin-cw,
+  .ef-spin-ccw {
     animation: none !important;
   }
 }
