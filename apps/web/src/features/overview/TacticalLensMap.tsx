@@ -591,18 +591,16 @@ export function TacticalLensMap() {
         <circle cx="32" cy="32" r="2.2" fill="#ffe327" />
       </svg>
 
-      {/* Top Map Header + Live Zoom Readout & Focused Region */}
+      {/* Top Map Header + Ruler Line + Compact Centered Zoom Pill (Exact EndfieldHUD WorldMapCanvas.swift!) */}
       <div className="hud-map-header">
-        <div>
-          <div className="hud-map-kicker">AEGIS // WORLD MAP</div>
+        <div className="hud-map-title-group">
+          <div className="hud-map-kicker">{"// HUB > MAP"}</div>
           <div className="hud-map-heading">MAP</div>
           <span className="hud-map-underline" />
         </div>
+        <div className="hud-map-ruler-bar" aria-hidden="true" />
         <div className="hud-map-readout" aria-live="polite">
-          <span ref={zoomTextRef} className="hud-map-zoom-pill">
-            {readout.zoom}
-          </span>
-          <div ref={regionTextRef} className="hud-map-kicker" style={{ color: "var(--signal)" }}>
+          <div ref={regionTextRef} className="hud-map-pin-badge">
             {readout.region}
           </div>
           <div ref={coordsTextRef} className="hud-map-kicker">
@@ -610,6 +608,11 @@ export function TacticalLensMap() {
           </div>
         </div>
       </div>
+
+      {/* Centered Compact Dark Zoom Pill right under the header ruler (exact WorldMapCanvas.swift readout!) */}
+      <span ref={zoomTextRef} className="hud-map-zoom-center-pill" aria-live="polite">
+        {readout.zoom}
+      </span>
 
       {/* Left Rim Zoom Stack (+ / - / Reset) */}
       <div className="hud-map-zoom" role="group" aria-label="Map zoom controls">

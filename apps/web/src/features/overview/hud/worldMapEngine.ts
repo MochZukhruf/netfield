@@ -72,20 +72,20 @@ export const WORLD_HEIGHT = 512;
 export const MIN_ZOOM = 1.05;
 export const MAX_ZOOM = 10.0;
 
-/** Default East/Southeast Asia view framing APAC & lab nodes cleanly inside the circular lens */
+/** Default East/Southeast Asia view matching EndfieldHUD reference framing (CHN highlighted in 3D gold) */
 export const DEFAULT_WORLD_CAMERA: WorldMapCamera = {
-  centerX: 0.792,
-  centerY: 0.312,
-  zoom: 2.75
+  centerX: 0.793,
+  centerY: 0.304,
+  zoom: 3.1
 };
 
 /** Synthetic AEGIS lab beacon pins (demo_only — illustrative geographic markers) */
 export const SYNTHETIC_MAP_PINS: WorldMapPin[] = [
-  { id: "lab-01", label: "AEGIS-APAC-01", x: 0.816, y: 0.352, style: "player" },
-  { id: "win-01", label: "WIN-01", x: 0.788, y: 0.326, style: "green" },
-  { id: "lnx-01", label: "LNX-01", x: 0.822, y: 0.282, style: "green" },
-  { id: "det-01", label: "DET-01", x: 0.834, y: 0.338, style: "alert" },
-  { id: "idn-01", label: "IDN-SOC", x: 0.797, y: 0.534, style: "yellow" },
+  { id: "lab-01", label: "AEGIS-APAC-01", x: 0.816, y: 0.356, style: "player" },
+  { id: "win-01", label: "WIN-01", x: 0.788, y: 0.318, style: "green" },
+  { id: "lnx-01", label: "LNX-01", x: 0.822, y: 0.278, style: "green" },
+  { id: "det-01", label: "DET-01", x: 0.831, y: 0.332, style: "green" },
+  { id: "sea-01", label: "SEA-HUB", x: 0.792, y: 0.418, style: "yellow" },
   { id: "usa-01", label: "US-LAB", x: 0.232, y: 0.285, style: "green" },
   { id: "eu-01", label: "EU-LAB", x: 0.528, y: 0.218, style: "green" }
 ];
@@ -338,30 +338,30 @@ export function renderWorldMapTerrainRaster(
       );
     }
 
-    // 2B. Focused country on top in glowing 3D-extruded Endfield Signal Yellow!
+    // 2B. Focused country on top in luminous matte Endfield yellow-chartreuse (exact reference look!)
     if (focusedId) {
       const topGrad = ctx.createLinearGradient(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-      topGrad.addColorStop(0, "rgba(246, 248, 90, 0.94)");
-      topGrad.addColorStop(0.55, "rgba(224, 228, 48, 0.90)");
-      topGrad.addColorStop(1, "rgba(184, 190, 32, 0.92)");
+      topGrad.addColorStop(0, "rgba(232, 236, 84, 0.96)");
+      topGrad.addColorStop(0.55, "rgba(216, 222, 66, 0.95)");
+      topGrad.addColorStop(1, "rgba(186, 194, 48, 0.96)");
 
       for (const shift of visibleWraps) {
-        drawWorldPass(shift, 3 * scale, 9 * scale, "rgba(0,0,0,0.52)", undefined, undefined, true);
+        drawWorldPass(shift, 3 * scale, 10 * scale, "rgba(0,0,0,0.58)", undefined, undefined, true);
         for (let idx = 0; idx < 4; idx++) {
-          const depth = (4 - idx) * 1.55 * scale;
+          const depth = (4 - idx) * 1.75 * scale;
           const amount = idx / 3;
-          const shade = 0.52 + amount * 0.14;
+          const shade = 0.46 + amount * 0.16;
           drawWorldPass(
             shift,
-            depth * 0.35,
+            depth * 0.32,
             depth,
-            `rgba(${Math.round(250 * shade)}, ${Math.round(224 * shade)}, ${Math.round(35 * shade)}, 0.97)`,
+            `rgba(${Math.round(224 * shade)}, ${Math.round(218 * shade)}, ${Math.round(54 * shade)}, 0.98)`,
             undefined,
             undefined,
             true
           );
         }
-        drawWorldPass(shift, 0, 0, topGrad, "rgba(255, 253, 184, 0.96)", 1.55 * scale, true);
+        drawWorldPass(shift, 0, 0, topGrad, "rgba(255, 254, 196, 0.96)", 1.65 * scale, true);
       }
     }
 

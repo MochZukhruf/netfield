@@ -60,7 +60,6 @@ export function OverviewHud() {
         <HudCenterLens
           activeTab={lensTab}
           events={events}
-          uniqueHosts={uniqueHosts}
           snapshot={snapshot}
           theme={theme}
           onSelectMode={setMode}
@@ -78,16 +77,7 @@ export function OverviewHud() {
           onSelectTab={setLensTab}
         />
         <HudLeftWing activeTab={lensTab} onSelectTab={setLensTab} />
-        <HudRightWing rows={rows} />
-        <div className="hud-sector-index">
-          <HudGlyph name="radar" />
-          <span>
-            Sector
-            <br />
-            index
-          </span>
-          <b>01</b>
-        </div>
+        <HudRightWing rows={rows} onRecalibrate={recalibrateGyro} onToggleTheme={toggleTheme} />
         <HudBottomArc
           spatialOff={snapshot.mode === "off"}
           onToggleFlat={() => setMode(snapshot.mode === "off" ? "auto" : "off")}

@@ -1,14 +1,20 @@
-/* Watch menu coordinates scaled cleanly to fit 100% inside the viewport with dynamic double-layer glass cards. */
+/* ==========================================================================
+   AEGIS — 1:1 EndfieldHUD WatchPanel_PC (1920x1080 exact scene.json geometry)
+   Every element uses solved RectTransform coordinates & decoded WatchSource PNGs
+   ========================================================================== */
 .aegis-main-watch {
   --signal: #ffe327;
-  --hud-footer-height: clamp(34px, 4.4dvh, 48px);
+  --signal-gold: #fada27;
+  --hud-footer-height: clamp(32px, 4.1dvh, 44px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at 52% 46%, rgba(44, 48, 40, 0.42) 0%, transparent 66%),
-    linear-gradient(170deg, rgba(22, 25, 28, 0.84), rgba(16, 22, 18, 0.82) 50%, rgba(8, 12, 11, 0.92)),
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(44, 48, 42, 0.34) 0%, transparent 62%),
+    linear-gradient(170deg, rgba(22, 24, 24, 0.92), rgba(18, 20, 20, 0.94) 52%, rgba(12, 14, 14, 0.97)),
     url("/images/hud-backdrop.jpg") center / cover no-repeat;
   color: #f4f3ed;
   font-family: var(--aegis-font-sans);
@@ -16,31 +22,33 @@
   isolation: isolate;
 }
 [data-theme="light"] .aegis-main-watch {
-  background: radial-gradient(ellipse at 50% 46%, rgba(235, 238, 232, 0.22), transparent 68%),
-    linear-gradient(160deg, rgba(64, 69, 72, 0.64), rgba(44, 52, 46, 0.68) 60%, rgba(24, 28, 26, 0.78)),
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(238, 240, 236, 0.28), transparent 66%),
+    linear-gradient(160deg, rgba(64, 68, 70, 0.72), rgba(44, 48, 46, 0.78) 60%, rgba(26, 28, 28, 0.86)),
     url("/images/hud-backdrop.jpg") center / cover no-repeat;
 }
 
-/* Balanced viewport sizing with telephoto UI camera perspective (~15.4° FOV from EndfieldHUD runtime-root-camera.json) */
+/* 1920x1080 Watch Viewport scaled cleanly inside 100dvh with telephoto 15.4° UI camera perspective */
 .spatial-stage-viewport {
-  width: min(94vw, calc((100dvh - var(--hud-footer-height) - 20px) * 1.78), 1240px);
-  aspect-ratio: 1600 / 900;
-  max-height: calc(100dvh - var(--hud-footer-height) - 20px);
+  width: min(96vw, calc((100dvh - var(--hud-footer-height) - 16px) * 1.7778), 1320px);
+  aspect-ratio: 1920 / 1080;
+  max-height: calc(100dvh - var(--hud-footer-height) - 16px);
   margin: auto 0;
   position: relative;
   overflow: visible;
   container-type: inline-size;
-  perspective: 2150px;
+  perspective: 2250px;
 }
 
+/* Exact EndfieldHUD resting 3D watch plane tilt (slight counter-clockwise architectural cant + live gyro/pointer) */
 .spatial-stage-scene {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
   transform:
-    rotateX(calc(2.8deg + var(--spatial-rx) * 0.52))
-    rotateY(calc(4.8deg + var(--spatial-ry) * 0.75))
-    rotateZ(-2.2deg);
+    rotateX(calc(2.6deg + var(--spatial-rx) * 0.55))
+    rotateY(calc(4.2deg + var(--spatial-ry) * 0.78))
+    rotateZ(-2.8deg);
   transition: transform 80ms linear;
 }
 .spatial-stage-scene[data-spatial-flat="true"] {
@@ -48,9 +56,16 @@
   transform-style: flat;
 }
 
+.hud-glyph {
+  width: 1.25em;
+  height: 1.25em;
+  display: inline-block;
+  flex: none;
+}
+
 /* ==========================================================================
-   AUTHENTIC ENDFIELDHUD CONCENTRIC WATCH RINGS & FLOATING FX (WatchSource PNGs)
-   Centered concentrically on the circular lens (cx: 50%, cy: 48.6%)
+   MIDDLEDECONODE — EXACT 1920x1080 WATCH RINGS, OUTER BRACKET ARCS & FX
+   Center of lens disc = (960, 504) -> left: 50%, top: 46.67%
    ========================================================================== */
 .hud-rings-stage {
   position: absolute;
@@ -66,139 +81,200 @@
   background-repeat: no-repeat;
   background-size: contain;
 }
+
+/* OutRing: 1638x1638 @ (141, -279) -> 85.31% width, aspect 1:1 */
 .hud-ring-out {
   left: 50%;
-  top: 48.6%;
-  width: 84%;
+  top: 48.5%;
+  width: 85.3%;
   aspect-ratio: 1 / 1;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(14.5deg);
   background-image: url("/hud-assets/ui_out_ring.png");
-  opacity: 0.32;
+  opacity: 0.24;
 }
+
+/* 6 Orbital Dots on Outer Circle (ui_out2_ring @ 15x15) */
+.hud-orbit-dot {
+  width: 0.85%;
+  aspect-ratio: 1 / 1;
+  background-image: url("/hud-assets/ui_out2_ring.png");
+  opacity: 0.82;
+  filter: sepia(1) saturate(4) hue-rotate(12deg) brightness(1.1);
+}
+.hud-orbit-1 { left: 25.8%; top: 1.5%; }
+.hud-orbit-2 { left: 73.5%; top: 1.8%; }
+.hud-orbit-3 { left: 8.6%;  top: 48.4%; }
+.hud-orbit-4 { left: 91.2%; top: 48.4%; }
+.hud-orbit-5 { left: 13.4%; top: 83.4%; }
+.hud-orbit-6 { left: 85.4%; top: 84.8%; }
+
+/* Giant Outer Left & Right Geometric Bracket Arcs (DecoOut/Left & Right -> ui_main_menu_bg.png) */
+.hud-deco-out-left {
+  left: 6.2%;
+  top: 10.5%;
+  width: 17.5%;
+  height: 82%;
+  transform: rotate(192deg);
+  background-image: url("/hud-assets/ui_main_menu_bg.png");
+  opacity: 0.22;
+}
+.hud-deco-out-right {
+  left: 76.4%;
+  top: 10.5%;
+  width: 17.5%;
+  height: 82%;
+  transform: rotate(12deg);
+  background-image: url("/hud-assets/ui_main_menu_bg.png");
+  opacity: 0.22;
+}
+
+/* MainRing dark bezel backdrop: 1312x1312 -> 68.33% */
 .hud-ring-loop-bg {
   left: 50%;
-  top: 48.6%;
-  width: 54.4%;
+  top: 46.7%;
+  width: 64.5%;
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%);
   background-image: url("/hud-assets/ui_main_loop_bg.png");
-  opacity: 0.9;
+  opacity: 0.34;
 }
+
+/* YellowRing warm amber hairline circle: 1024x1024 @ (960, 501) -> 53.33% */
+.hud-ring-yellow {
+  left: 50%;
+  top: 46.7%;
+  width: 53.3%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  background-image: url("/hud-assets/ui_out_ring.png");
+  opacity: 0.8;
+  filter: sepia(1) saturate(8) hue-rotate(8deg) brightness(1.06);
+}
+
+/* Dot_Bottom inner matrix dots (deco_04 @ 905x905) */
+.hud-ring-dots {
+  left: 50%;
+  top: 46.7%;
+  width: 47.1%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%) rotate(3deg);
+  background-image: url("/hud-assets/deco_04.png");
+  opacity: 0.16;
+  z-index: 2;
+}
+
+/* YellowLineNode Left & Right inner gold arcs (ui_out1_ring @ 872x872) */
+.hud-ring-out1-l,
+.hud-ring-out1-r {
+  left: 50%;
+  top: 46.7%;
+  width: 48.8%;
+  aspect-ratio: 1 / 1;
+  background-image: url("/hud-assets/ui_out1_ring.png");
+  opacity: 0.32;
+  filter: sepia(1) saturate(6) hue-rotate(12deg);
+}
+.hud-ring-out1-l { transform: translate(-50%, -50%) rotate(172deg); }
+.hud-ring-out1-r { transform: translate(-50%, -50%) rotate(-2deg); }
+
+/* Segmented tactical tick ring surrounding the World Map bezel (ui_mid_ring) */
 .hud-ring-mid {
   left: 50%;
-  top: 48.6%;
-  width: 55.6%;
+  top: 46.7%;
+  width: 51.6%;
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%) rotate(-3deg);
   background-image: url("/hud-assets/ui_mid_ring.png");
-  opacity: 0.88;
-  filter: drop-shadow(0 0 8px rgba(255, 255, 240, 0.25));
+  opacity: 0.85;
 }
-.hud-ring-out1 {
-  left: 50%;
-  top: 48.6%;
-  width: 63.5%;
-  aspect-ratio: 1 / 1;
-  transform: translate(-50%, -50%);
-  background-image: url("/hud-assets/ui_out1_ring.png");
-  opacity: 0.22;
-}
-.hud-ring-in-left {
-  left: 23.6%;
-  top: 48.6%;
-  width: 5.5%;
-  height: 36%;
-  transform: translateY(-50%) scaleX(-1);
+
+/* MiddleRing01 — Exact 6 Crisp White Curved Rim Arcs (deco_inring01_1 @ 131x213) */
+.hud-inring-seg {
+  width: 6.82%;
+  height: 19.72%;
   background-image: url("/hud-assets/deco_inring01_1.png");
-  opacity: 0.55;
-  filter: sepia(1) saturate(4) hue-rotate(10deg);
+  opacity: 0.92;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.28));
 }
-.hud-ring-in-right {
-  right: 23.6%;
-  top: 48.6%;
-  width: 5.5%;
-  height: 36%;
-  transform: translateY(-50%);
-  background-image: url("/hud-assets/deco_inring01_1.png");
-  opacity: 0.55;
-  filter: sepia(1) saturate(4) hue-rotate(10deg);
-}
+.hud-inring-r1 { left: 67.6%; top: 18.8%; transform: rotate(-1.2deg); }
+.hud-inring-r2 { left: 70.4%; top: 41.8%; transform: rotate(-34.7deg); }
+.hud-inring-r3 { left: 65.8%; top: 63.4%; transform: rotate(-68.7deg); }
+.hud-inring-l1 { left: 25.1%; top: 20.0%; transform: rotate(-237.6deg); }
+.hud-inring-l2 { left: 22.6%; top: 43.8%; transform: rotate(-205.0deg); }
+.hud-inring-l3 { left: 26.8%; top: 64.2%; transform: rotate(-176.1deg); }
+
+/* Hollow Yellow Perimeter Triangles (TriagleNode -> ui_triangle_fx) */
 .hud-fx-tri-top {
-  left: 48.2%;
-  top: 2.2%;
+  left: 44.6%;
+  top: 0.6%;
   width: 3.4%;
   aspect-ratio: 148 / 128;
   background-image: url("/hud-assets/ui_triangle_fx.png");
-  transform: rotate(180deg);
-  opacity: 0.92;
+  transform: rotate(24deg);
+  opacity: 0.94;
   filter: sepia(1) saturate(6) hue-rotate(12deg) brightness(1.15);
 }
 .hud-fx-tri-right {
-  left: 74.6%;
-  top: 56.8%;
+  left: 72.2%;
+  top: 63.4%;
   width: 2.8%;
   aspect-ratio: 148 / 128;
   background-image: url("/hud-assets/ui_triangle_fx.png");
-  transform: rotate(98deg);
-  opacity: 0.85;
+  transform: rotate(-96deg);
+  opacity: 0.86;
   filter: sepia(1) saturate(5) hue-rotate(12deg);
 }
+
+/* Calibration '+' Crosshairs (ui_plus_fx) */
 .hud-fx-plus-tl,
 .hud-fx-plus-tr,
 .hud-fx-plus-br,
 .hud-fx-plus-bl {
-  width: 1.5%;
+  width: 1.35%;
   aspect-ratio: 1 / 1;
   background-image: url("/hud-assets/ui_plus_fx.png");
   opacity: 0.72;
 }
-.hud-fx-plus-tl { left: 21.8%; top: 5.8%; }
-.hud-fx-plus-tr { left: 68.8%; top: 4.4%; }
-.hud-fx-plus-br { left: 74.4%; top: 82.8%; }
-.hud-fx-plus-bl { left: 21.2%; top: 86.2%; }
+.hud-fx-plus-tl { left: 26.4%; top: 6.2%; }
+.hud-fx-plus-tr { left: 67.2%; top: 8.4%; }
+.hud-fx-plus-br { left: 73.2%; top: 86.2%; }
+.hud-fx-plus-bl { left: 29.4%; top: 92.8%; }
 
 .hud-rings {
-  position: absolute;
-  inset: -4% -3%;
-  width: 106%;
-  height: 108%;
-  pointer-events: none;
-}
-.hud-glyph {
-  width: 1.25em;
-  height: 1.25em;
-  display: inline-block;
-  flex: none;
-}
-
-/* CENTER CIRCULAR LENS — 100% unclipped inside the viewport */
-.hud-lens {
-  position: absolute;
-  left: 25.2%;
-  top: 4.5%;
-  width: 49.6%;
-  aspect-ratio: 1 / 1;
-  border: max(1.5px, 0.16cqw) solid #272820;
-  border-radius: 50%;
-  overflow: hidden;
-  isolation: isolate;
-  background: #17191a;
-  box-shadow:
-    0 0 0 0.16cqw #c8b24c,
-    0 0 0 0.34cqw #141511,
-    0 1.4cqw 3.4cqw rgba(0, 0, 0, 0.58),
-    inset 0 0 2.2cqw rgba(8, 10, 11, 0.72);
-}
-
-.hud-terrain,
-.hud-map-optics {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
+
+/* ==========================================================================
+   CENTER CIRCULAR WORLD MAP DISC (centered @ 960, 504 -> w=904 -> 47.08%)
+   ========================================================================== */
+.hud-lens {
+  position: absolute;
+  left: 50%;
+  top: 46.7%;
+  width: 47.2%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border: max(1.5px, 0.14cqw) solid rgba(255, 227, 39, 0.36);
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #191b1c;
+  box-shadow:
+    0 0 0 0.2cqw rgba(16, 18, 18, 0.92),
+    0 1.4cqw 3.4cqw rgba(0, 0, 0, 0.62),
+    inset 0 0 2.4cqw rgba(5, 7, 8, 0.76);
+}
+
 .hud-terrain {
-  background: radial-gradient(circle at 50% 45%, #282c2d 0%, #171a1c 64%, #0f1113 100%);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #191b1c;
   overflow: hidden;
 }
 .hud-terrain::after {
@@ -207,9 +283,9 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, transparent 36%),
-    radial-gradient(ellipse, transparent 48%, rgba(16, 18, 16, 0.18) 72%, rgba(5, 7, 8, 0.64) 100%);
-  box-shadow: inset 0 0 1.8cqw rgba(0, 0, 0, 0.56);
+    linear-gradient(180deg, rgba(14, 16, 17, 0.72) 0%, rgba(14, 16, 17, 0.14) 24%, transparent 38%),
+    radial-gradient(ellipse, transparent 52%, rgba(12, 14, 15, 0.24) 76%, rgba(4, 6, 7, 0.72) 100%);
+  box-shadow: inset 0 0 1.6cqw rgba(0, 0, 0, 0.56);
   border-radius: inherit;
   z-index: 3;
 }
@@ -222,6 +298,7 @@
   display: block;
   cursor: grab;
   touch-action: none;
+  overscroll-behavior: none;
 }
 .hud-worldmap-canvas[data-dragging="true"] {
   cursor: grabbing;
@@ -231,89 +308,121 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(26px, 3.2cqw, 46px);
-  height: clamp(26px, 3.2cqw, 46px);
+  width: clamp(22px, 2.7cqw, 40px);
+  height: clamp(22px, 2.7cqw, 40px);
   transform: translate(-50%, -50%);
   z-index: 4;
   pointer-events: none;
 }
 
+/* Exact EndfieldHUD WorldMapCanvas.swift Header Bar inside top of circular disc */
 .hud-map-header {
   position: absolute;
-  top: 10.2%;
-  left: 15.5%;
-  right: 15.5%;
+  top: 12.2%;
+  left: 14.5%;
+  right: 14.5%;
   z-index: 4;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.6cqw;
   pointer-events: none;
   font-family: var(--aegis-font-mono);
 }
+.hud-map-title-group {
+  flex: none;
+}
+.hud-map-ruler-bar {
+  flex: 1;
+  height: 1px;
+  margin-bottom: 0.35cqw;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(244, 243, 237, 0.36) 0 2px,
+    transparent 2px 5px
+  );
+}
 .hud-map-readout {
+  flex: none;
   text-align: right;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 1px;
 }
-.hud-map-zoom-pill {
+.hud-map-pin-badge {
   display: inline-block;
-  padding: 0.14em 0.55em;
-  border-radius: 2px;
-  background: rgba(16, 18, 20, 0.86);
-  border: 1px solid rgba(255, 227, 39, 0.52);
+  padding: 0.12em 0.45em;
+  background: rgba(16, 18, 20, 0.85);
+  border: 1px solid rgba(255, 227, 39, 0.35);
   color: var(--signal);
-  font-size: clamp(8.5px, 0.72cqw, 12px);
+  font-size: clamp(7px, 0.56cqw, 9.5px);
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
 }
 .hud-map-kicker {
-  font-size: clamp(7px, 0.56cqw, 10px);
-  color: rgba(244, 243, 237, 0.68);
+  font-size: clamp(6.5px, 0.5cqw, 8.5px);
+  color: rgba(244, 243, 237, 0.62);
   letter-spacing: 0.12em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88);
 }
 .hud-map-heading {
-  font-size: clamp(12px, 1.25cqw, 20px);
+  font-size: clamp(11px, 1.18cqw, 19px);
   font-weight: 800;
   letter-spacing: 0.12em;
   color: #f6f5ef;
-  line-height: 1.05;
+  line-height: 1.04;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 .hud-map-underline {
   display: block;
-  width: 2.2em;
+  width: 2.1em;
   height: 2px;
   background: var(--signal);
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
-/* Interactive +/-/Reset map zoom pillar on left rim of worldmap */
+/* Centered compact black zoom multiplier badge right under header ruler (WorldMapCanvas.swift) */
+.hud-map-zoom-center-pill {
+  position: absolute;
+  top: 21.8%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 0.15em 0.58em;
+  background: rgba(14, 16, 18, 0.88);
+  border: 1px solid rgba(244, 243, 237, 0.24);
+  color: var(--signal);
+  font-family: var(--aegis-font-mono);
+  font-size: clamp(7.5px, 0.64cqw, 10.5px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Compact Dark Vertical +/-/Reset Zoom Pillar on Left Rim (WorldMapCanvas.swift) */
 .hud-map-zoom {
   position: absolute;
-  left: 7.5%;
+  left: 8.2%;
   top: 48%;
   transform: translateY(-50%);
   z-index: 5;
   display: flex;
   flex-direction: column;
-  background: rgba(16, 18, 20, 0.84);
-  border: 1px solid rgba(244, 243, 237, 0.28);
-  border-radius: 0.35cqw;
+  background: rgba(18, 20, 22, 0.86);
+  border: 1px solid rgba(244, 243, 237, 0.24);
+  border-radius: 2px;
   overflow: hidden;
   backdrop-filter: blur(8px);
 }
 .hud-map-zoom button {
-  width: clamp(20px, 1.9cqw, 28px);
-  height: clamp(20px, 1.9cqw, 28px);
+  width: clamp(19px, 1.72cqw, 26px);
+  height: clamp(19px, 1.72cqw, 26px);
   border: 0;
-  border-bottom: 1px solid rgba(244, 243, 237, 0.16);
+  border-bottom: 1px solid rgba(244, 243, 237, 0.14);
   background: transparent;
   color: #f4f3ed;
   font-family: var(--aegis-font-mono);
-  font-size: clamp(10px, 0.9cqw, 14px);
+  font-size: clamp(10px, 0.86cqw, 13px);
   font-weight: 800;
   cursor: pointer;
   display: grid;
@@ -329,28 +438,28 @@
   color: #151819;
 }
 
-/* Right rim circular sector quick-jump button (WorldMapCanvas.swift right-rim control) */
+/* Right rim circular sector quick-jump button (WorldMapCanvas.swift) */
 .hud-map-sector-btn {
   position: absolute;
-  right: 7.5%;
+  right: 8.2%;
   top: 48%;
   transform: translateY(-50%);
   z-index: 5;
-  width: clamp(22px, 2.05cqw, 30px);
-  height: clamp(22px, 2.05cqw, 30px);
+  width: clamp(20px, 1.85cqw, 28px);
+  height: clamp(20px, 1.85cqw, 28px);
   border-radius: 50%;
-  border: 1px solid rgba(244, 243, 237, 0.36);
-  background: rgba(16, 18, 20, 0.86);
+  border: 1px solid rgba(244, 243, 237, 0.34);
+  background: rgba(18, 20, 22, 0.88);
   backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
-  transition: border-color 140ms ease, background-color 140ms ease, transform 160ms ease;
+  transition: border-color 140ms ease, transform 160ms ease;
 }
 .hud-map-sector-dot {
-  width: 42%;
-  height: 42%;
+  width: 40%;
+  height: 40%;
   border-radius: 50%;
   background: var(--signal);
   box-shadow: 0 0 8px rgba(255, 227, 39, 0.72);
@@ -360,216 +469,174 @@
   transform: translateY(-50%) scale(1.1);
 }
 
-.hud-lens-meter,
-.hud-sector-index,
-.hud-counts span,
-.hud-auth {
-  display: flex;
-  align-items: center;
-  gap: 0.36em;
-  background: rgba(24, 26, 26, 0.88);
-  color: #f7f7f3;
-}
-.hud-lens-meter {
-  position: absolute;
-  bottom: 18.2%;
-  left: 50%;
-  z-index: 5;
-  transform: translateX(-50%);
-  padding: 0.25em 0.72em;
-  font-size: clamp(9.5px, 0.86cqw, 15px);
-  border-radius: 999px;
-  border: 1px solid rgba(244, 243, 237, 0.2);
-  white-space: nowrap;
-  backdrop-filter: blur(8px);
-}
-.hud-lens-meter b {
-  font-size: 1.14em;
-}
-.hud-lens-meter i {
-  height: 0.95em;
-  width: 1px;
-  margin: 0 0.22em;
-  background: rgba(244, 243, 237, 0.35);
-}
-.hud-lens-meter .hud-glyph:last-child {
-  color: var(--signal);
-}
-
 /* ==========================================================================
-   TOP HEADER: Shortcuts, Location, Counts, Auth Pill & Top-Right CLOCK WIDGET
+   TOP OVERLAYS — EXACT ENDFIELDHUD DESKTOP LAYOUT (HUDOverlayLayout.swift)
    ========================================================================== */
 .hud-header {
   display: contents;
 }
-.hud-shortcuts,
-.hud-location,
-.hud-counts,
-.hud-auth,
+.hud-brand-block,
+.hud-alerts-col,
+.hud-sanity-pill,
 .hud-clock-wrap,
 .hud-left-wing,
-.hud-right-wing,
-.hud-sector-index,
+.hud-right-viewport,
 .hud-profile,
 .hud-gold-arc,
 .hud-wordmark {
   position: absolute;
 }
 
-.hud-shortcuts {
-  left: 14.5%;
-  top: 7.4%;
-  width: 13.8%;
-  height: 6.4%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  transform: translateZ(14px) rotate(-2.5deg) skewX(-8deg);
+/* Top-Left AEGISHUD / SYSTEM INTERFACE title mirroring sanity capsule across x=50% */
+.hud-brand-block {
+  left: 25.4%;
+  top: 3.4%;
+  transform: translateZ(14px);
+  pointer-events: none;
 }
-.hud-shortcut {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: 28%;
-  height: 86%;
-  padding: 0;
-  background: linear-gradient(transparent 88%, rgba(140, 140, 133, 0.35) 88%);
-  border: 0;
-  color: #e0dfda;
-  cursor: pointer;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms ease;
+.hud-brand-title {
+  font-size: clamp(13px, 1.55cqw, 25px);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #f4f4ee;
+  line-height: 1.05;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.72);
 }
-.hud-shortcut .hud-glyph {
-  width: 74%;
-  height: 74%;
-  filter: drop-shadow(0 2px 1px #1e1e1c);
-}
-.hud-shortcut-sprite {
-  width: 82%;
-  height: 78%;
-  display: block;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.72));
-}
-.hud-sprite-option { background-image: url("/hud-assets/ui_main_menu_option_btn.png"); }
-.hud-sprite-mail { background-image: url("/hud-assets/ui_main_menu_mail_btn.png"); }
-.hud-sprite-notice { background-image: url("/hud-assets/ui_main_menu_notice_btn.png"); }
-.hud-auth-bolt {
-  width: 1.35em;
-  height: 1.35em;
-  display: inline-block;
-  flex: none;
-  background: url("/hud-assets/watch_electricity_icon.png") center / contain no-repeat;
-  filter: drop-shadow(0 0 4px rgba(255, 227, 39, 0.55));
-}
-.hud-shortcut.hud-gear {
-  width: 31%;
-  height: 100%;
-  border: 0.18cqw solid #fffdde;
-  border-radius: 7%;
-  color: white;
-  box-shadow: 0 0 0.32cqw 0.12cqw #f5e530, 0 0 1cqw rgba(246, 223, 47, 0.65), inset 0 0 0.3cqw #ead934;
-  background: rgba(34, 36, 36, 0.78);
-}
-.hud-shortcut:hover {
-  color: var(--signal);
-  transform: translateY(-2px) scale(1.06);
-}
-
-.hud-location {
-  left: 30.2%;
-  top: 7.2%;
-  font-size: 0.98cqw;
+.hud-brand-sub {
+  margin-top: 2px;
+  font-size: clamp(7px, 0.56cqw, 9.5px);
   font-weight: 600;
-  transform: rotate(-2.5deg);
-  text-shadow: 0 1px 4px #000;
-  letter-spacing: 0.05em;
-  font-family: var(--aegis-font-mono);
-}
-.hud-location b {
-  color: var(--signal);
+  letter-spacing: 0.22em;
+  color: rgba(244, 243, 237, 0.46);
 }
 
-.hud-counts {
-  left: 47.6%;
-  top: 2.2%;
+/* Two Slanted Facility/Security Hazard Warning Tags (matching DISK / RAM alert tags!) */
+.hud-alerts-col {
+  left: 14.8%;
+  top: 11.4%;
   display: flex;
-  gap: 0.6cqw;
-  transform: translateZ(12px) rotate(-2deg);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.38cqw;
+  transform: translateZ(14px);
 }
-.hud-counts span {
-  font-size: 1.15cqw;
-  border-radius: 999px;
-  padding: 0.18em 0.58em;
-  background: rgba(24, 26, 28, 0.86);
-  border: 1px solid rgba(244, 243, 237, 0.2);
+.hud-alert-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42em;
+  padding: 0.22em 0.55em 0.22em 0;
+  background: rgba(16, 17, 18, 0.9);
+  border: 1px solid rgba(255, 166, 48, 0.34);
+  border-radius: 2px;
+  color: #f0eee6;
   font-family: var(--aegis-font-mono);
+  font-size: clamp(7.5px, 0.62cqw, 10.5px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transform: skewX(-12deg);
+  transition: border-color 140ms ease, transform 150ms ease;
 }
-.hud-counts .hud-glyph {
-  width: 0.95em;
-  color: var(--signal);
+.hud-alert-tag:hover {
+  border-color: var(--signal);
+  transform: skewX(-12deg) translateX(2px);
 }
-.hud-counts small {
-  font-size: 0.62em;
-  color: #c5c8c1;
+.hud-alert-hazard {
+  width: 1.35em;
+  height: 1.45em;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f59e0b 0 3px,
+    #181818 3px 6px
+  );
+  flex: none;
+}
+.hud-alert-tri {
+  color: #f59e0b;
+  font-size: 0.9em;
+}
+.hud-alert-text b {
+  color: #ffffff;
+}
+.hud-alert-x {
+  margin-left: 0.35em;
+  color: rgba(244, 243, 237, 0.45);
 }
 
-.hud-auth {
-  left: 29.6%;
-  top: 12.6%;
-  padding: 0.16em 0.45em;
-  border: 1px solid rgba(244, 243, 237, 0.2);
-  border-radius: 0.55em 0.2em 0.2em 0.55em;
-  transform: translateZ(12px) rotate(-2.5deg) skewX(-5deg);
-  font-size: 1.15cqw;
+/* Top-Right-of-Center Sanity / Telemetry Gauge Pill (item_ap.png + 07 / 12) */
+.hud-sanity-pill {
+  left: 55.6%;
+  top: 3.1%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  padding: 0.26cqw 1.05cqw 0.26cqw 0.42cqw;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 243, 237, 0.22);
+  background: rgba(34, 36, 36, 0.86);
+  color: #f4f4ee;
+  font-family: var(--aegis-font-mono);
+  font-size: clamp(11px, 1.08cqw, 18px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transform: translateZ(14px);
+  backdrop-filter: blur(8px);
   transition: border-color 150ms ease, transform 160ms ease;
 }
-.hud-auth:hover {
+.hud-sanity-pill:hover {
   border-color: var(--signal);
-  transform: translateZ(16px) rotate(-2.5deg) skewX(-5deg) scale(1.04);
+  transform: translateZ(18px) scale(1.03);
 }
-.hud-auth .hud-glyph {
-  width: 1.25em;
-  color: var(--signal);
+.hud-sanity-icon {
+  width: 1.85cqw;
+  height: 1.85cqw;
+  display: inline-block;
+  flex: none;
+  background: url("/hud-assets/item_ap.png") center / contain no-repeat;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.72));
 }
-.hud-auth small {
-  font-size: 0.72em;
-}
-.hud-auth b {
-  display: grid;
-  place-items: center;
-  background: #e5e4dc;
-  color: #262622;
-  border-radius: 50%;
-  width: 1.1em;
-  height: 1.1em;
+.hud-sanity-value small {
+  color: rgba(244, 243, 237, 0.65);
+  font-size: 0.84em;
+  font-weight: 600;
 }
 
-/* TOP-RIGHT 5-STYLE ENDFIELDHUD LIVE UTC CLOCK WIDGET (HUDClockStyle.swift) */
+/* TOP-RIGHT 5-STYLE ENDFIELDHUD LIVE UTC CLOCK WIDGET (BannerNode @ 1308,129 -> 68.13%, 11.94%, 21.77%) */
 .hud-clock-wrap {
-  left: 71.4%;
-  top: 4.8%;
-  width: 19.6%;
-  transform: translateZ(16px) rotate(-2.4deg);
+  left: 68.13%;
+  top: 11.2%;
+  width: 21.77%;
+  transform: translateZ(16px);
 }
 .hud-clock-card {
   position: relative;
   width: 100%;
-  padding: 0.52cqw 0.76cqw 0.56cqw;
-  border-radius: 0.72cqw;
-  border: 0.13cqw solid rgba(255, 227, 39, 0.62);
-  background: rgba(16, 18, 20, 0.9);
+  padding: 0.58cqw 0.82cqw 0.54cqw;
+  border-radius: 0.68cqw;
+  border: 0.11cqw solid rgba(255, 227, 39, 0.68);
+  background: rgba(18, 20, 20, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   color: #f6f5ef;
   cursor: pointer;
+  overflow: hidden;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0.3cqw 0.45cqw 1.4cqw rgba(0, 0, 0, 0.52);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0.3cqw 0.5cqw 1.4cqw rgba(0, 0, 0, 0.58);
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease;
+}
+.hud-clock-banner-bg {
+  position: absolute;
+  inset: 0;
+  background: url("/hud-assets/ui_main_menu_banner_bg_1.png") center / 100% 100% no-repeat;
+  transform: rotate(180deg);
+  opacity: 0.36;
+  pointer-events: none;
+}
+.hud-clock-body {
+  position: relative;
+  z-index: 1;
 }
 .hud-clock-card:hover {
   border-color: #ffffff;
@@ -579,10 +646,10 @@
   background: var(--signal);
   color: #141718;
   font-family: var(--aegis-font-mono);
-  font-size: clamp(8px, 0.72cqw, 12px);
+  font-size: clamp(8px, 0.68cqw, 11.5px);
   font-weight: 900;
   letter-spacing: 0.08em;
-  padding: 0.16em 0.5em;
+  padding: 0.15em 0.5em;
   clip-path: polygon(0 0, calc(100% - 0.55em) 0, 100% 0.55em, 100% 100%, 0 100%);
   display: flex;
   justify-content: space-between;
@@ -597,7 +664,7 @@
 }
 .hud-clock-digits {
   font-family: var(--aegis-font-mono);
-  font-size: clamp(15px, 1.92cqw, 28px);
+  font-size: clamp(16px, 2.02cqw, 30px);
   font-weight: 800;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
@@ -612,27 +679,19 @@
 .hud-clock-eq span {
   width: 0.2cqw;
   border-radius: 1px;
-  background: rgba(244, 243, 237, 0.28);
+  background: rgba(244, 243, 237, 0.26);
 }
 .hud-clock-eq span[data-today="true"] {
   background: var(--signal);
   box-shadow: 0 0 6px rgba(255, 227, 39, 0.65);
 }
 
-/* Digital style (60-second ruler) */
-.hud-clock-digital {
-  display: flex;
-  flex-direction: column;
-  gap: 0.32cqw;
-}
-.hud-clock-ruler-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.45cqw;
-}
+/* Digital / Split / Dial / Rail clock styles */
+.hud-clock-digital { display: flex; flex-direction: column; gap: 0.32cqw; }
+.hud-clock-ruler-row { display: flex; align-items: flex-end; gap: 0.45cqw; }
 .hud-clock-subdate {
   font-family: var(--aegis-font-mono);
-  font-size: clamp(7.5px, 0.64cqw, 10.5px);
+  font-size: clamp(7.5px, 0.62cqw, 10px);
   color: #b7beb8;
   white-space: nowrap;
 }
@@ -643,31 +702,12 @@
   justify-content: space-between;
   height: 0.65cqw;
 }
-.hud-clock-ruler i {
-  width: 1px;
-  height: 36%;
-  background: rgba(244, 243, 237, 0.22);
-}
-.hud-clock-ruler i[data-tall="true"] {
-  height: 92%;
-}
-.hud-clock-ruler i[data-active="true"] {
-  background: var(--signal);
-}
+.hud-clock-ruler i { width: 1px; height: 36%; background: rgba(244, 243, 237, 0.22); }
+.hud-clock-ruler i[data-tall="true"] { height: 92%; }
+.hud-clock-ruler i[data-active="true"] { background: var(--signal); }
 
-/* Split style (HH:MM | SS + date + progress) */
-.hud-clock-split {
-  display: flex;
-  align-items: center;
-  gap: 0.55cqw;
-}
-.hud-clock-hm {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
+.hud-clock-split { display: flex; align-items: center; gap: 0.55cqw; }
+.hud-clock-hm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .hud-clock-split-hm {
   font-family: var(--aegis-font-mono);
   font-size: clamp(18px, 2.25cqw, 33px);
@@ -675,87 +715,24 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.hud-clock-split-div {
-  width: 1.5px;
-  height: 2.3cqw;
-  background: rgba(255, 227, 39, 0.65);
-}
-.hud-clock-split-side {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.14cqw;
-  font-family: var(--aegis-font-mono);
-}
-.hud-clock-split-side b {
-  color: var(--signal);
-  font-size: clamp(11px, 1.15cqw, 18px);
-  line-height: 1;
-}
-.hud-clock-split-side span {
-  font-size: clamp(7px, 0.56cqw, 9.5px);
-  color: #b7beb8;
-}
-.hud-clock-secbar {
-  height: 2.5px;
-  background: rgba(244, 243, 237, 0.18);
-  overflow: hidden;
-}
-.hud-clock-secbar i {
-  display: block;
-  height: 100%;
-  background: var(--signal);
-}
+.hud-clock-split-div { width: 1.5px; height: 2.3cqw; background: rgba(255, 227, 39, 0.65); }
+.hud-clock-split-side { flex: 1; display: flex; flex-direction: column; gap: 0.14cqw; font-family: var(--aegis-font-mono); }
+.hud-clock-split-side b { color: var(--signal); font-size: clamp(11px, 1.15cqw, 18px); line-height: 1; }
+.hud-clock-split-side span { font-size: clamp(7px, 0.56cqw, 9.5px); color: #b7beb8; }
+.hud-clock-secbar { height: 2.5px; background: rgba(244, 243, 237, 0.18); overflow: hidden; }
+.hud-clock-secbar i { display: block; height: 100%; background: var(--signal); }
 
-/* Dial style (analog watch dial + digital readout) */
-.hud-clock-dial {
-  display: flex;
-  align-items: center;
-  gap: 0.55cqw;
-}
-.hud-clock-dial-svg {
-  width: 2.85cqw;
-  height: 2.85cqw;
-  flex: none;
-}
-.hud-clock-dial-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.22cqw;
-  min-width: 0;
-}
-.hud-clock-dial-info .hud-clock-digits {
-  font-size: clamp(13px, 1.52cqw, 22px);
-}
+.hud-clock-dial { display: flex; align-items: center; gap: 0.55cqw; }
+.hud-clock-dial-svg { width: 2.85cqw; height: 2.85cqw; flex: none; }
+.hud-clock-dial-info { display: flex; flex-direction: column; gap: 0.22cqw; min-width: 0; }
+.hud-clock-dial-info .hud-clock-digits { font-size: clamp(13px, 1.52cqw, 22px); }
 
-/* Rail style (24-hour day rail) */
-.hud-clock-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.36cqw;
-}
-.hud-clock-rail-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4cqw;
-}
-.hud-clock-rail-top .hud-clock-digits {
-  font-size: clamp(14px, 1.65cqw, 24px);
-}
-.hud-clock-dayrail {
-  position: relative;
-  padding-bottom: 0.36cqw;
-}
-.hud-clock-dayrail-track {
-  height: 3px;
-  background: rgba(244, 243, 237, 0.18);
-}
-.hud-clock-dayrail-track i {
-  display: block;
-  height: 100%;
-  background: var(--signal);
-}
+.hud-clock-rail { display: flex; flex-direction: column; gap: 0.36cqw; }
+.hud-clock-rail-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.4cqw; }
+.hud-clock-rail-top .hud-clock-digits { font-size: clamp(14px, 1.65cqw, 24px); }
+.hud-clock-dayrail { position: relative; padding-bottom: 0.36cqw; }
+.hud-clock-dayrail-track { height: 3px; background: rgba(244, 243, 237, 0.18); }
+.hud-clock-dayrail-track i { display: block; height: 100%; background: var(--signal); }
 .hud-clock-dayrail-cursor {
   position: absolute;
   bottom: 0;
@@ -778,16 +755,12 @@
   justify-content: space-between;
   align-items: center;
   font-family: var(--aegis-font-mono);
-  font-size: clamp(7px, 0.58cqw, 10px);
-  color: #b7beb8;
+  font-size: clamp(6.5px, 0.54cqw, 9px);
+  color: #a8afa9;
   letter-spacing: 0.05em;
 }
-.hud-clock-dot {
-  color: #ff6b6b;
-  font-weight: 800;
-}
+.hud-clock-dot { color: #ff6b6b; font-weight: 800; }
 
-/* 5-bar Clock Style Selector Indicators right under the card (HUDClockStyle.swift) */
 .hud-clock-indicators {
   margin-top: 0.32cqw;
   display: grid;
@@ -796,31 +769,30 @@
   padding: 0 0.25cqw;
 }
 .hud-clock-indicators button {
-  height: 0.28cqw;
-  min-height: 4px;
+  height: 0.26cqw;
+  min-height: 3.5px;
   border: 0;
   padding: 0;
   border-radius: 1px;
-  background: rgba(244, 243, 237, 0.26);
+  background: rgba(244, 243, 237, 0.24);
   cursor: pointer;
-  transition: background-color 150ms ease, transform 150ms ease;
+  transition: background-color 150ms ease;
 }
-.hud-clock-indicators button:hover {
-  background: rgba(255, 227, 39, 0.65);
-}
+.hud-clock-indicators button:hover { background: rgba(255, 227, 39, 0.65); }
 .hud-clock-indicators button[aria-selected="true"] {
   background: var(--signal);
   box-shadow: 0 0 8px rgba(255, 227, 39, 0.72);
 }
 
 /* ==========================================================================
-   AUTHENTIC ENDFIELDHUD CURVED LEFT WING (rightbutton_bg01..04 + aim_rightbutton_bg01..04)
-   Double-layer ghosted curved acrylic plates hugging the circular bezel!
+   LEFTBOTTOMNODE01 — EXACT 1920x1080 CURVED GLASS BUTTONS FROM scene.json!
+   Slot 1: 223,238,291x163 | Slot 2: 194,401,235x165
+   Slot 3: 185,567,240x168 | Slot 4: 216,732,262x127
    ========================================================================== */
 .hud-left-wing {
   inset: 0;
   pointer-events: none;
-  transform: translateZ(12px);
+  transform: translateZ(14px);
 }
 
 .hud-left-card {
@@ -830,23 +802,22 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #191c18;
+  color: #262926;
   cursor: pointer;
   pointer-events: auto;
-  font-size: clamp(11px, 1.12cqw, 19px);
-  font-weight: 700;
+  font-size: clamp(10.5px, 1.04cqw, 18px);
+  font-weight: 600;
   letter-spacing: 0.01em;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Exact native curved sprite proportions & positions hugging the circular left bezel */
-.hud-left-slot-1 { top: 15.8%; left: 10.6%; width: 15.6%; height: 15.5%; }
-.hud-left-slot-2 { top: 32.0%; left: 7.4%;  width: 13.8%; height: 17.2%; }
-.hud-left-slot-3 { top: 49.4%; left: 7.1%;  width: 14.0%; height: 17.4%; }
-.hud-left-slot-4 { top: 67.2%; left: 9.6%;  width: 15.2%; height: 13.2%; }
+.hud-left-slot-1 { left: 11.61%; top: 22.04%; width: 15.16%; height: 15.09%; }
+.hud-left-slot-2 { left: 10.10%; top: 37.13%; width: 12.24%; height: 15.28%; }
+.hud-left-slot-3 { left: 9.64%;  top: 52.50%; width: 12.50%; height: 15.56%; }
+.hud-left-slot-4 { left: 11.25%; top: 67.78%; width: 13.65%; height: 11.76%; }
 
 .hud-left-ghost,
 .hud-left-plate,
+.hud-left-deco,
 .hud-left-aim {
   position: absolute;
   inset: 0;
@@ -855,7 +826,7 @@
   background-size: 100% 100%;
   pointer-events: none;
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 180ms ease,
     filter 180ms ease;
 }
@@ -869,130 +840,105 @@
 .hud-left-slot-4 .hud-left-ghost,
 .hud-left-slot-4 .hud-left-plate { background-image: url("/hud-assets/rightbutton_bg04.png"); }
 
+.hud-left-slot-1 .hud-left-deco { inset: 4% 3%; background-image: url("/hud-assets/deco_btn01.png"); opacity: 0.42; z-index: 2; }
+.hud-left-slot-2 .hud-left-deco { inset: 4% 11%; background-image: url("/hud-assets/deco_btn02.png"); opacity: 0.42; z-index: 2; }
+
 .hud-left-slot-1 .hud-left-aim { background-image: url("/hud-assets/aim_rightbutton_bg01.png"); }
 .hud-left-slot-2 .hud-left-aim { background-image: url("/hud-assets/aim_rightbutton_bg02.png"); }
 .hud-left-slot-3 .hud-left-aim { background-image: url("/hud-assets/aim_rightbutton_bg03.png"); }
 .hud-left-slot-4 .hud-left-aim { background-image: url("/hud-assets/aim_rightbutton_bg04.png"); }
 
-/* Ghost translucent offset back-plate */
+/* Back shadow plate (exact scene.json +3px,+2px @ alpha 0.39) */
 .hud-left-ghost {
   z-index: 0;
-  opacity: 0.34;
-  transform: translate(-0.56cqw, 0.44cqw);
-  filter: brightness(0.72) drop-shadow(0 0.4cqw 0.8cqw rgba(0, 0, 0, 0.48));
+  opacity: 0.38;
+  transform: translate(-0.42cqw, 0.34cqw);
+  filter: brightness(0.84) drop-shadow(0 0.35cqw 0.7cqw rgba(0, 0, 0, 0.48));
 }
-/* Primary frosted pearl-white curved glass plate */
+/* Front frosted pearl plate (exact scene.json rgba(230,230,230,0.70)) */
 .hud-left-plate {
   z-index: 1;
-  opacity: 0.92;
-  filter: drop-shadow(0 0.45cqw 1cqw rgba(0, 0, 0, 0.42));
+  opacity: 0.86;
+  filter: brightness(0.93) drop-shadow(0 0.35cqw 0.9cqw rgba(0, 0, 0, 0.4));
 }
-/* Yellow glowing bloom frame (hidden until hover/active) */
+/* Official yellow glowing bloom outline */
 .hud-left-aim {
-  z-index: 2;
-  inset: -11%;
+  z-index: 3;
+  inset: -12%;
   opacity: 0;
   transform: scale(0.98);
 }
 
 .hud-left-content {
   position: relative;
-  z-index: 3;
+  z-index: 4;
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.24em;
+  gap: 0.22em;
   pointer-events: none;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hud-left-card .hud-glyph {
-  width: 1.95em;
-  height: 1.85em;
+  width: 2.05em;
+  height: 1.9em;
+  color: #2b2e2b;
 }
 
-/* Hover / Focus / Active kinetic double-layer separation + official yellow bloom */
 .hud-left-card:hover .hud-left-ghost,
 .hud-left-card:focus-visible .hud-left-ghost {
-  opacity: 0.5;
-  transform: translate(-0.82cqw, 0.68cqw);
+  opacity: 0.54;
+  transform: translate(-0.62cqw, 0.5cqw);
 }
 .hud-left-card:hover .hud-left-plate,
 .hud-left-card:focus-visible .hud-left-plate,
 .hud-left-card[aria-pressed="true"] .hud-left-plate {
-  opacity: 1;
-  transform: translate(0.18cqw, -0.2cqw) scale(1.025);
-  filter: brightness(1.06) drop-shadow(0 0.6cqw 1.3cqw rgba(0, 0, 0, 0.45));
+  opacity: 0.98;
+  transform: translate(0.12cqw, -0.14cqw) scale(1.018);
+  filter: brightness(1.06) drop-shadow(0 0.5cqw 1.1cqw rgba(0, 0, 0, 0.42));
 }
 .hud-left-card:hover .hud-left-aim,
 .hud-left-card:focus-visible .hud-left-aim,
 .hud-left-card[aria-pressed="true"] .hud-left-aim {
   opacity: 1;
-  transform: translate(0.18cqw, -0.2cqw) scale(1.025);
+  transform: translate(0.12cqw, -0.14cqw) scale(1.018);
 }
 .hud-left-card:hover .hud-left-content,
 .hud-left-card:focus-visible .hud-left-content,
 .hud-left-card[aria-pressed="true"] .hud-left-content {
-  transform: translate(0.18cqw, -0.2cqw) scale(1.03);
+  transform: translate(0.12cqw, -0.14cqw) scale(1.02);
 }
 .hud-left-card:active .hud-left-plate,
 .hud-left-card:active .hud-left-content {
   transform: scale(0.98);
 }
 
-/* Iconic Endfield Orange Diamond Pip (red_dot.png tinted amber-orange) */
-.hud-pip {
-  position: absolute;
-  z-index: 4;
-  right: 6%;
-  top: 4%;
-  width: 1.15em;
-  aspect-ratio: 1;
-  background: url("/hud-assets/red_dot.png") center / contain no-repeat;
-  filter: sepia(1) saturate(8) hue-rotate(-14deg) brightness(1.06) drop-shadow(0 0 4px rgba(255, 140, 26, 0.8));
-  pointer-events: none;
-}
-
 /* ==========================================================================
-   RIGHT 2x5 CURVED WING TILES (button_bg01.png + aim_button_bg01.png + Hermite curve)
+   RIGHTBOTTOMNODE — EXACT 1920x1080 119x119 DOUBLE-LAYER TILES + PEEKING 6TH ROW
    ========================================================================== */
-.hud-right-wing {
+.hud-right-viewport {
   inset: 0;
   pointer-events: none;
-  transform: translateZ(12px);
+  transform: translateZ(14px);
+}
+.hud-right-wing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Soft fade mask at bottom of scroll viewport matching exact EndfieldHUD peeking row */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, rgba(0, 0, 0, 0.45) 92%, transparent 98%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 84%, rgba(0, 0, 0, 0.45) 92%, transparent 98%);
 }
 .hud-tile-row {
   position: absolute;
   display: flex;
-  gap: 0.62cqw;
-  height: 11.8%;
-  width: 14.6%;
+  gap: 0.48cqw;
+  width: 12.88%;  /* 2 x 119px + 9px gap / 1920 */
+  height: 11.02%; /* 119px / 1080 */
   transition:
-    top 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    left 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
-}
-.hud-right-scroll-rail {
-  position: absolute;
-  left: 74.2%;
-  top: 87.8%;
-  width: 14.2%;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.36cqw;
-  transform: rotate(5deg);
-  pointer-events: none;
-}
-.hud-right-scroll-rail span {
-  height: 0.34cqw;
-  min-height: 4px;
-  border-radius: 1px;
-  background: rgba(244, 243, 237, 0.28);
-  transition: background-color 160ms ease;
-}
-.hud-right-scroll-rail span[data-active="true"] {
-  background: var(--signal);
-  box-shadow: 0 0 8px rgba(255, 227, 39, 0.68);
+    top 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hud-module {
@@ -1001,10 +947,14 @@
   min-width: 0;
   display: grid;
   place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
   pointer-events: auto;
-  color: #1c1f1b;
-  font-size: clamp(9.5px, 0.86cqw, 14px);
-  font-weight: 700;
+  cursor: pointer;
+  color: #292c29;
+  font-size: clamp(8.5px, 0.78cqw, 12.5px);
+  font-weight: 600;
   text-decoration: none;
 }
 .hud-module-ghost,
@@ -1017,22 +967,24 @@
   background-size: 100% 100%;
   pointer-events: none;
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 160ms ease,
-    filter 160ms ease;
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    filter 150ms ease;
 }
+/* Exact scene.json shadow: button_bg01 @ alpha 0.39 offset (-5px, +1px) */
 .hud-module-ghost {
   z-index: 0;
   background-image: url("/hud-assets/button_bg01.png");
-  opacity: 0.32;
-  transform: translate(-0.4cqw, 0.34cqw);
-  filter: brightness(0.74);
+  opacity: 0.38;
+  transform: translate(-0.32cqw, 0.14cqw);
+  filter: brightness(0.84);
 }
+/* Exact scene.json front: button_bg01 @ rgba(230,230,230,0.70) */
 .hud-module-plate {
   z-index: 1;
   background-image: url("/hud-assets/button_bg01.png");
-  opacity: 0.94;
-  filter: drop-shadow(0 0.38cqw 0.85cqw rgba(0, 0, 0, 0.38));
+  opacity: 0.88;
+  filter: brightness(0.94) drop-shadow(0 0.28cqw 0.7cqw rgba(0, 0, 0, 0.42));
 }
 .hud-module-aim {
   z-index: 2;
@@ -1047,79 +999,83 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.2em;
+  gap: 0.22em;
   width: 90%;
-  transform: skewX(-2deg);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hud-module-content > span {
   max-width: 98%;
   text-align: center;
-  line-height: 1.04;
+  line-height: 1.05;
   overflow-wrap: anywhere;
 }
 .hud-module .hud-glyph {
-  width: 1.85em;
-  height: 1.78em;
+  width: 1.95em;
+  height: 1.85em;
+  color: #313131;
 }
 .hud-module:hover .hud-module-ghost,
 .hud-module:focus-visible .hud-module-ghost {
-  opacity: 0.5;
-  transform: translate(-0.62cqw, 0.54cqw);
+  opacity: 0.56;
+  transform: translate(-0.48cqw, 0.28cqw);
 }
 .hud-module:hover .hud-module-plate,
 .hud-module:focus-visible .hud-module-plate {
   opacity: 1;
-  transform: translate(0.14cqw, -0.18cqw) scale(1.03);
+  transform: translate(0.1cqw, -0.14cqw) scale(1.03);
   filter: brightness(1.08);
 }
 .hud-module:hover .hud-module-aim,
 .hud-module:focus-visible .hud-module-aim {
   opacity: 1;
-  transform: translate(0.14cqw, -0.18cqw) scale(1.04);
+  transform: translate(0.1cqw, -0.14cqw) scale(1.04);
 }
 .hud-module:hover .hud-module-content,
 .hud-module:focus-visible .hud-module-content {
-  transform: translate(0.14cqw, -0.18cqw) skewX(-2deg) scale(1.03);
-}
-.hud-module .hud-pip {
-  right: -0.18em;
-  top: -0.18em;
+  transform: translate(0.1cqw, -0.14cqw) scale(1.03);
 }
 
-/* Sector Index Pill */
-.hud-sector-index {
-  left: 19.6%;
-  top: 72.8%;
-  font-size: 0.88cqw;
-  padding: 0.16em 0.58em;
-  transform: translateZ(12px) rotate(-2.5deg) skewX(-5deg);
-  border-left: 0.26em solid var(--signal);
-  border-radius: 0.45em 0.15em 0.15em 0.45em;
+/* Bottom-right white scroll hairline + diamond caret (exact reference screenshot detail) */
+.hud-right-scroll-marker {
+  position: absolute;
+  left: 62.6%;
+  top: 96.4%;
+  width: 12.8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25cqw;
+  pointer-events: none;
 }
-.hud-sector-index .hud-glyph {
-  width: 1.8em;
-  height: 1.8em;
+.hud-right-scroll-line {
+  width: 100%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(244, 243, 237, 0.85) 30%, rgba(244, 243, 237, 0.85) 70%, transparent);
 }
-.hud-sector-index b {
-  font-size: 2.1em;
-  font-weight: 500;
-  margin-left: 0.65em;
+.hud-right-scroll-diamond {
+  width: 0.48cqw;
+  height: 0.48cqw;
+  background: #f4f3ed;
+  transform: rotate(45deg);
 }
 
-/* Bottom-Left Red Power / Flat-Mode Orb (exact quit_icon.png + quit_icon_bg.png) */
+/* ==========================================================================
+   BOTTOM ARC, PROFILE CARD, RED POWER ORB & WORDMARK (EXACT scene.json!)
+   ========================================================================== */
+
+/* Bottom-Left Red Power Orb (QuitBtnNode beside PlayInfoPosNode) */
 .hud-quit-orb {
   position: absolute;
-  left: 5.4%;
-  bottom: 7.4%;
-  width: 3.1%;
+  left: 12.6%;
+  top: 83.2%;
+  width: 2.85%;
   aspect-ratio: 1 / 1;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
-  transform: translateZ(16px);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
+  transform: translateZ(18px);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hud-quit-bg,
 .hud-quit-glyph {
@@ -1142,39 +1098,39 @@
   filter: sepia(1) saturate(6) hue-rotate(15deg) brightness(1.08);
 }
 .hud-quit-orb:hover {
-  transform: translateZ(20px) scale(1.12);
+  transform: translateZ(22px) scale(1.12);
 }
 
-/* Bottom-Left Operator Profile Card (exact business_card_topic_bp_1_3.png + icon_user_avatar_frame_bp_1.png) */
+/* Bottom-Left Operator Profile Card (PlayInfoPosNode @ 16.4%, 79.4%, 22.8% x 13.6% — overlapping lower-left lens rim!) */
 .hud-profile {
-  left: 9.0%;
-  bottom: 4.0%;
-  width: 22.8%;
-  height: 14.8%;
+  left: 16.4%;
+  top: 79.2%;
+  width: 22.6%;
+  height: 13.8%;
   display: flex;
   align-items: center;
   gap: 4.5%;
-  padding: 0.65% 1.1%;
+  padding: 0.55% 1.0%;
   overflow: hidden;
-  transform: translateZ(16px) skewX(-6deg) rotate(-2deg);
-  border: 0.14cqw solid rgba(114, 214, 152, 0.55);
+  transform: translateZ(20px);
+  border: 0.13cqw solid rgba(114, 214, 152, 0.52);
   border-right-color: #5bf299;
-  border-radius: 0.85cqw;
+  border-radius: 0.72cqw;
   background: #1a1e1d;
-  box-shadow: 0.28cqw 0.48cqw 1.3cqw rgba(0, 0, 0, 0.62);
+  box-shadow: 0.28cqw 0.5cqw 1.5cqw rgba(0, 0, 0, 0.68);
 }
 .hud-profile-backdrop {
   position: absolute;
   inset: 0;
   background: url("/hud-assets/business_card_topic_bp_1_3.png") center / cover no-repeat;
-  opacity: 0.88;
+  opacity: 0.9;
   pointer-events: none;
 }
 .hud-profile::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(95deg, rgba(16, 19, 18, 0.64) 0%, rgba(18, 22, 20, 0.42) 55%, rgba(16, 20, 18, 0.2) 100%);
+  background: linear-gradient(95deg, rgba(16, 19, 18, 0.64) 0%, rgba(18, 22, 20, 0.36) 55%, rgba(16, 20, 18, 0.16) 100%);
   pointer-events: none;
 }
 .hud-portrait-wrap {
@@ -1200,66 +1156,48 @@
   z-index: 1;
   flex: 1;
   min-width: 0;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.82);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.86);
 }
-.hud-profile-details strong {
-  font-size: 1.24cqw;
-  font-weight: 700;
-}
+.hud-profile-details strong { font-size: 1.18cqw; font-weight: 700; }
 .hud-profile-level {
   display: flex;
   align-items: flex-end;
-  gap: 0.7cqw;
-  padding: 0.24cqw 0 0.14cqw;
-  border-bottom: 0.2cqw solid #dbc52f;
+  gap: 0.65cqw;
+  padding: 0.2cqw 0 0.12cqw;
+  border-bottom: 0.18cqw solid #dbc52f;
 }
-.hud-profile-level b {
-  font-size: 2.1cqw;
-  font-weight: 700;
-  line-height: 0.9;
-}
+.hud-profile-level b { font-size: 2.02cqw; font-weight: 700; line-height: 0.9; }
 .hud-profile-level span,
-.hud-profile-details small {
-  font-size: 0.72cqw;
-}
-.hud-profile-level em {
-  color: var(--signal);
-  font-style: normal;
-}
-.hud-profile-details small {
-  display: block;
-  color: #d6dbd4;
-  margin-top: 0.28em;
-}
+.hud-profile-details small { font-size: 0.68cqw; }
+.hud-profile-level em { color: var(--signal); font-style: normal; }
+.hud-profile-details small { display: block; color: #d6dbd4; margin-top: 0.24em; }
 .hud-profile-mark {
   position: relative;
   z-index: 1;
-  color: var(--signal);
-  font-size: 1.35cqw;
+  color: #5bf299;
+  font-size: 1.25cqw;
   letter-spacing: -0.2em;
-  margin-right: 0.25em;
+  margin-right: 0.22em;
 }
 
-/* ==========================================================================
-   LOWER CURVED GOLD ARC TABS — EXACT WatchSource PLATES (watchfactory_bg & watchfactory_r_bg)
-   ========================================================================== */
+/* LOWER CURVED GOLD ARC — EXACT scene.json HudBgShdow (657..1259, y=885, w=596, h=110) sitting FLUSH inside bottom rim of circle! */
 .hud-gold-arc {
-  left: 31.2%;
-  bottom: 6.4%;
-  width: 37.6%;
-  height: 15.2%;
+  left: 34.22%;
+  top: 78.8%;
+  width: 31.56%;
+  height: 10.6%;
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 0.7cqw;
+  gap: 0.42cqw;
   pointer-events: none;
   transform: translateZ(18px);
 }
 .hud-gold-underlay {
   position: absolute;
-  inset: -4% -1% -6%;
+  inset: -6% -2% -8%;
   background: url("/hud-assets/deco_botton_ring.png") center / 100% 100% no-repeat;
-  opacity: 0.36;
+  opacity: 0.34;
   pointer-events: none;
   filter: sepia(1) saturate(4) hue-rotate(12deg);
 }
@@ -1279,12 +1217,11 @@
   inset: 0;
   pointer-events: none;
 }
-/* Rich gold gradient masked by exact official watchfactory_bg / watchfactory_r_bg silhouettes */
 .hud-gold-plate::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(164, 146, 36, 0.78) 0%, rgba(208, 188, 42, 0.92) 66%, rgba(250, 227, 50, 0.98) 100%);
+  background: linear-gradient(180deg, rgba(164, 146, 36, 0.82) 0%, rgba(210, 190, 42, 0.94) 68%, rgba(250, 226, 48, 0.98) 100%);
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: 100% 100%;
@@ -1292,7 +1229,6 @@
   mask-repeat: no-repeat;
   mask-size: 100% 100%;
 }
-/* Crisp etched grid, curved tick lines, and dark pip overlaid cleanly from the PNG texture */
 .hud-gold-plate::after {
   content: "";
   position: absolute;
@@ -1307,19 +1243,16 @@
   -webkit-mask-image: url("/hud-assets/watchfactory_bg.png");
   mask-image: url("/hud-assets/watchfactory_bg.png");
 }
-.hud-gold-tab-left .hud-gold-plate::after {
-  background-image: url("/hud-assets/watchfactory_bg.png");
-}
+.hud-gold-tab-left .hud-gold-plate::after { background-image: url("/hud-assets/watchfactory_bg.png"); }
 .hud-gold-tab-right .hud-gold-plate::before {
   -webkit-mask-image: url("/hud-assets/watchfactory_r_bg.png");
   mask-image: url("/hud-assets/watchfactory_r_bg.png");
 }
-.hud-gold-tab-right .hud-gold-plate::after {
-  background-image: url("/hud-assets/watchfactory_r_bg.png");
-}
+.hud-gold-tab-right .hud-gold-plate::after { background-image: url("/hud-assets/watchfactory_r_bg.png"); }
+
 .hud-gold-tab:hover,
 .hud-gold-tab:focus-visible {
-  transform: translateY(-0.32cqw) scale(1.02);
+  transform: translateY(-0.28cqw) scale(1.02);
   filter: brightness(1.14) drop-shadow(0 0 14px rgba(255, 227, 39, 0.72));
 }
 .hud-gold-tab-inner {
@@ -1327,23 +1260,17 @@
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 0.45em;
-  font-size: clamp(11px, 1.18cqw, 20px);
+  gap: 0.42em;
+  font-size: clamp(10px, 1.02cqw, 17px);
   font-weight: 700;
   letter-spacing: 0.01em;
   text-shadow: 0 2px 5px rgba(48, 40, 10, 0.75);
 }
-.hud-gold-tab-left .hud-gold-tab-inner {
-  padding-left: 16%;
-  padding-bottom: 4%;
-}
-.hud-gold-tab-right .hud-gold-tab-inner {
-  padding-right: 16%;
-  padding-bottom: 4%;
-}
+.hud-gold-tab-left .hud-gold-tab-inner { padding-left: 16%; padding-bottom: 5%; }
+.hud-gold-tab-right .hud-gold-tab-inner { padding-right: 16%; padding-bottom: 5%; }
 .hud-gold-icon {
-  width: 1.65em;
-  height: 1.65em;
+  width: 1.55em;
+  height: 1.55em;
   display: inline-block;
   flex: none;
   background-position: center;
@@ -1353,30 +1280,19 @@
 }
 .hud-gold-icon-left { background-image: url("/hud-assets/btn_techtree.png"); }
 .hud-gold-icon-right { background-image: url("/hud-assets/btn_hubdata.png"); }
+.hud-gold-notch-pip { display: none; }
 
-.hud-gold-notch-pip {
-  position: absolute;
-  left: 50%;
-  top: 12%;
-  width: 1.05cqw;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  background: url("/hud-assets/red_dot.png") center / contain no-repeat;
-  filter: sepia(1) saturate(8) hue-rotate(-14deg) brightness(1.06) drop-shadow(0 0 5px rgba(255, 140, 26, 0.85));
-  pointer-events: none;
-  z-index: 3;
-}
-
+/* Lower Center Wordmark (EndfieldText @ 879, 1021 -> top 91.6%) */
 .hud-wordmark {
-  bottom: 0.6%;
+  top: 91.4%;
   left: 50%;
-  transform: translateX(-50%) translateZ(10px);
-  font-size: 2.1cqw;
+  transform: translateX(-50%) translateZ(12px);
+  font-size: clamp(14px, 1.9cqw, 30px);
   font-weight: 900;
   letter-spacing: 0.14em;
   line-height: 0.9;
   color: #f6f5ef;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
   display: grid;
   place-items: center;
 }
@@ -1384,7 +1300,7 @@
   position: absolute;
   inset: -45% -42%;
   background: url("/hud-assets/ui_main_menu_logo_bloom.png") center / contain no-repeat;
-  opacity: 0.45;
+  opacity: 0.46;
   pointer-events: none;
 }
 
@@ -1399,31 +1315,22 @@
   height: var(--hud-footer-height);
   flex: none;
   padding: 0 2%;
-  background: rgba(24, 26, 26, 0.92);
-  border-top: 1px solid rgba(244, 243, 237, 0.12);
-  color: #eeede8;
-  font-size: clamp(10.5px, 0.85vw, 15px);
+  background: rgba(16, 18, 18, 0.94);
+  border-top: 1px solid rgba(244, 243, 237, 0.1);
+  color: #d8d8d0;
+  font-size: clamp(10px, 0.78vw, 13.5px);
 }
 .hud-demo,
 .hud-footer-controls,
-.hud-footer button {
-  display: flex;
-  align-items: center;
-}
-.hud-demo {
-  gap: 0.55em;
-}
+.hud-footer button { display: flex; align-items: center; }
+.hud-demo { gap: 0.55em; }
 .hud-demo i {
-  width: 0.75em;
-  height: 0.85em;
-  background: #f0f0e8;
+  width: 0.72em;
+  height: 0.82em;
+  background: #e8e8e0;
   clip-path: polygon(0 72%, 24% 72%, 24% 46%, 55% 46%, 55% 19%, 78% 19%, 78% 0, 100% 0, 100% 100%, 0 100%);
 }
-.hud-footer-controls {
-  margin-left: auto;
-  gap: 1.8em;
-  height: 100%;
-}
+.hud-footer-controls { margin-left: auto; gap: 1.8em; height: 100%; }
 .hud-footer button {
   border: 0;
   background: none;
@@ -1433,54 +1340,40 @@
   gap: 0.45em;
   cursor: pointer;
 }
-.hud-footer button:hover {
-  color: var(--signal);
-}
+.hud-footer button:hover { color: var(--signal); }
 .hud-footer .hud-glyph {
-  border: 1px solid #d7d7cb;
+  border: 1px solid rgba(215, 215, 203, 0.65);
   border-radius: 0.25em;
   padding: 0.18em;
-  height: 1.52em;
-  width: 1.52em;
+  height: 1.48em;
+  width: 1.48em;
 }
 
 .aegis-main-watch :is(button, a):focus-visible {
-  outline: 3px solid #ffdf31;
+  outline: 2.5px solid #ffdf31;
   outline-offset: 2px;
 }
 
-/* Sub-views inside center circular lens (Display / Events / Security) */
+/* Sub-views inside center circular lens (Display / Events / About) */
 .hud-lens[data-view]:not([data-view="system"]) .hud-terrain {
-  filter: brightness(0.24) saturate(0.55);
+  filter: brightness(0.22) saturate(0.5);
 }
 .hud-pane {
   position: absolute;
-  top: 24%;
+  top: 23%;
   left: 50%;
   transform: translateX(-50%);
-  width: 62%;
-  max-height: 50%;
+  width: 64%;
+  max-height: 52%;
   overflow: auto;
   z-index: 6;
   color: #f8f7ed;
   text-align: center;
-  font-size: clamp(12px, 1cqw, 17px);
+  font-size: clamp(12px, 0.96cqw, 16px);
 }
-.hud-pane h2 {
-  font-size: 1.65em;
-  margin: 0 0 0.45em;
-  letter-spacing: -0.02em;
-}
-.hud-pane p {
-  line-height: 1.4;
-}
-.hud-pane-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.4em;
-  margin: 0.55em auto;
-}
+.hud-pane h2 { font-size: 1.6em; margin: 0 0 0.45em; letter-spacing: -0.02em; }
+.hud-pane p { line-height: 1.4; }
+.hud-pane-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4em; margin: 0.55em auto; }
 .hud-pane button,
 .hud-pane a {
   display: inline-flex;
@@ -1489,37 +1382,30 @@
   justify-content: center;
   padding: 0.4em 0.65em;
   border: 1px solid #bdbbb0;
-  background: #262921;
+  background: #222521;
   color: #fff;
   cursor: pointer;
 }
 .hud-pane button[aria-pressed="true"],
 .hud-pane a {
   background: var(--signal);
-  color: #24251f;
+  color: #1c1d18;
   border-color: var(--signal);
 }
 .hud-pane ul,
-.hud-pane dl {
-  padding: 0;
-  margin: 0.55em 0;
-}
+.hud-pane dl { padding: 0; margin: 0.55em 0; }
 .hud-pane li,
 .hud-pane dl div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0.4em 0;
-  border-bottom: 1px solid rgba(170, 170, 170, 0.4);
+  border-bottom: 1px solid rgba(170, 170, 170, 0.35);
 }
-.hud-pane dd {
-  margin: 0;
-}
+.hud-pane dd { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .spatial-stage-scene {
-    transform: none;
-  }
+  .spatial-stage-scene { transform: none; }
 }
 
 /* Portrait / Narrow Responsive Layout */
@@ -1543,149 +1429,43 @@
     padding: max(14px, env(safe-area-inset-top)) clamp(14px, 4vw, 32px) 18px;
   }
   .hud-rings-stage,
-  .hud-rings,
   .hud-quit-orb,
-  .hud-sector-index,
-  .hud-location,
+  .hud-alerts-col,
+  .hud-right-scroll-marker,
   .hud-wordmark {
     display: none;
   }
-  .hud-shortcuts,
+  .hud-brand-block,
+  .hud-sanity-pill,
   .hud-clock-wrap,
   .hud-lens,
   .hud-left-wing,
+  .hud-right-viewport,
   .hud-right-wing,
   .hud-gold-arc,
-  .hud-profile,
-  .hud-counts,
-  .hud-auth {
-    position: relative;
-    inset: auto;
-    width: auto;
-    height: auto;
-  }
-  .hud-right-scroll-rail {
-    display: none;
-  }
-  .hud-shortcuts {
-    grid-row: 1;
-    grid-column: 1;
-    transform: skewX(-6deg);
-    justify-content: flex-start;
-    gap: 10px;
-  }
-  .hud-shortcut,
-  .hud-shortcut.hud-gear {
-    width: 40px;
-    height: 40px;
-  }
-  .hud-clock-wrap {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    transform: none;
-  }
-  .hud-clock-card {
-    padding: 8px 10px;
-  }
-  .hud-counts {
-    grid-column: 1;
-    grid-row: 2;
-    transform: none;
-    gap: 6px;
-  }
-  .hud-counts span {
-    font-size: 12px;
-  }
-  .hud-auth {
-    display: none;
-  }
-  .hud-lens {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    width: min(100%, 460px);
-    aspect-ratio: 1;
-    justify-self: center;
-  }
-  .hud-lens-meter {
-    bottom: 10%;
-    font-size: 11px;
-  }
-  .hud-pane {
-    top: 20%;
-    max-height: 60%;
-    width: 78%;
-  }
-  .hud-left-wing {
-    grid-row: 4;
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    transform: none;
-  }
-  .hud-left-wing .hud-left-card {
-    position: relative;
-    inset: auto;
-    width: auto;
-    height: 60px;
-    transform: none;
-    font-size: 12px;
-  }
-  .hud-left-card .hud-card-inner {
-    transform: none;
-  }
-  .hud-gold-arc {
-    grid-row: 5;
-    grid-column: 1 / -1;
-    height: 76px;
-    transform: none;
-  }
-  .hud-right-wing {
-    grid-row: 6;
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    transform: none;
-  }
-  .hud-right-wing .hud-tile-row {
-    display: contents;
-  }
-  .hud-module {
-    min-height: 58px;
-    font-size: 12px;
-  }
-  .hud-module-content {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    padding-inline: 10px;
-    transform: none;
-  }
   .hud-profile {
-    grid-row: 7;
-    grid-column: 1 / -1;
-    justify-self: start;
-    transform: none;
-    width: 240px;
-    height: 76px;
-    padding: 6px 9px;
-  }
-  .hud-profile-details strong {
-    font-size: 14px;
-  }
-  .hud-profile-level b {
-    font-size: 18px;
-  }
-  .hud-profile-details small,
-  .hud-profile-level span {
-    font-size: 9px;
-  }
-  .hud-footer {
-    flex-wrap: wrap;
+    position: relative;
+    inset: auto;
+    width: auto;
     height: auto;
-    min-height: 38px;
-    gap: 4px 12px;
-    padding: 6px 4%;
+    transform: none;
   }
+  .hud-brand-block { grid-column: 1; grid-row: 1; }
+  .hud-sanity-pill { grid-column: 1; grid-row: 2; justify-self: start; padding: 4px 10px; font-size: 12px; }
+  .hud-clock-wrap { grid-column: 2; grid-row: 1 / span 2; }
+  .hud-clock-card { padding: 8px 10px; }
+  .hud-lens { grid-column: 1 / -1; grid-row: 3; width: min(100%, 460px); aspect-ratio: 1; justify-self: center; }
+  .hud-left-wing { grid-row: 4; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .hud-left-wing .hud-left-card { position: relative; inset: auto; width: auto; height: 60px; font-size: 12px; }
+  .hud-gold-arc { grid-row: 5; grid-column: 1 / -1; height: 70px; }
+  .hud-right-viewport { grid-row: 6; grid-column: 1 / -1; }
+  .hud-right-wing { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; -webkit-mask-image: none; mask-image: none; }
+  .hud-right-wing .hud-tile-row { display: contents; }
+  .hud-tile-row-peek { display: none; }
+  .hud-module { min-height: 58px; font-size: 12px; }
+  .hud-profile { grid-row: 7; grid-column: 1 / -1; justify-self: start; width: 250px; height: 76px; padding: 6px 9px; }
+  .hud-profile-details strong { font-size: 14px; }
+  .hud-profile-level b { font-size: 18px; }
+  .hud-profile-details small, .hud-profile-level span { font-size: 9px; }
+  .hud-footer { flex-wrap: wrap; height: auto; min-height: 38px; gap: 4px 12px; padding: 6px 4%; }
 }

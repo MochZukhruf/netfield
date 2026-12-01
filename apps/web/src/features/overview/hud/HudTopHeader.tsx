@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { SpatialMode } from "@/components/spatial/InputArbiter";
-import { HudGlyph } from "./HudGlyph";
 import type { CenterLensTab } from "./HudLeftWing";
 
 interface HudTopHeaderProps {
@@ -41,6 +39,13 @@ function parseClockParts(clockTime: string, clockDate: string) {
   return { hour, minute, second, hm, ss, weekdayIdx };
 }
 
+/**
+ * Exact 1:1 EndfieldHUD Desktop Header Overlays (HUDOverlayLayout.swift + BannerNode Clock):
+ * - Top-Left: AEGISHUD / SYSTEM INTERFACE title
+ * - Upper-Left: Two slanted facility/security hazard alert tags (amber hazard stripe + triangle)
+ * - Top-Right-of-Center: Mirrored AP/Telemetry gauge capsule (item_ap.png + count)
+ * - Top-Right: 5-style EndfieldHUD Live UTC Clock Widget backed by ui_main_menu_banner_bg_1.png
+ */
 export function HudTopHeader({
   totalEvents,
   authFailures,
@@ -56,7 +61,6 @@ export function HudTopHeader({
 
   const cycleClockStyle = () => setStyleIdx((prev) => (prev + 1) % CLOCK_STYLES.length);
 
-  // Analog dial angles (EndfieldHUD HUDClockStyle.swift dial mode)
   const hourAngle = ((hour % 12) + minute / 60) * 30;
   const minuteAngle = (minute + second / 60) * 6;
   const secondAngle = second * 6;
@@ -64,38 +68,46 @@ export function HudTopHeader({
 
   return (
     <header className="hud-header">
-      <nav className="hud-shortcuts" aria-label="Console shortcuts">
-        <Link href="/settings" className="hud-shortcut hud-gear" aria-label="Console settings">
-          <span className="hud-shortcut-sprite hud-sprite-option" aria-hidden="true" />
-        </Link>
-        <button className="hud-shortcut" onClick={() => onSelectTab("events")} aria-label="View event feed">
-          <span className="hud-shortcut-sprite hud-sprite-mail" aria-hidden="true" />
-          <i className="hud-pip" aria-hidden="true" />
-        </button>
-        <button className="hud-shortcut" onClick={() => onSelectTab("security")} aria-label="View security information">
-          <span className="hud-shortcut-sprite hud-sprite-notice" aria-hidden="true" />
-        </button>
-      </nav>
-
-      <div className="hud-location">
-        AEGISHUD <b>/</b> SECTOR 01
+      {/* Top-Left Title Block (matches ENDFIELDHUD / SYSTEM INTERFACE) */}
+      <div className="hud-brand-block">
+        <div className="hud-brand-title">AEGISHUD</div>
+        <div className="hud-brand-sub">SYSTEM INTERFACE</div>
       </div>
 
-      <div className="hud-counts" aria-label="Synthetic event and host counts">
-        <span>
-          <HudGlyph name="layers" /> {String(totalEvents).padStart(2, "0")} <small>events</small>
-        </span>
-        <span>
-          <HudGlyph name="nodes" /> {String(uniqueHosts).padStart(2, "0")} <small>hosts</small>
-        </span>
+      {/* Two Slanted Facility/Security Alert Tags above Left Wing (matches DISK / RAM alerts) */}
+      <div className="hud-alerts-col" role="group" aria-label="Security telemetry alerts">
+        <button type="button" className="hud-alert-tag" onClick={() => onSelectTab("events")}>
+          <span className="hud-alert-hazard" aria-hidden="true" />
+          <span className="hud-alert-tri" aria-hidden="true">▲</span>
+          <span className="hud-alert-text">
+            EVENTS <b>{String(totalEvents).padStart(2, "0")}</b> DEMO
+          </span>
+          <span className="hud-alert-x" aria-hidden="true">×</span>
+        </button>
+        <button type="button" className="hud-alert-tag" onClick={() => onSelectTab("security")}>
+          <span className="hud-alert-hazard" aria-hidden="true" />
+          <span className="hud-alert-tri" aria-hidden="true">▲</span>
+          <span className="hud-alert-text">
+            AUTH FAIL <b>{String(authFailures).padStart(2, "0")}</b> · {uniqueHosts} HOSTS
+          </span>
+          <span className="hud-alert-x" aria-hidden="true">×</span>
+        </button>
       </div>
 
-      <button className="hud-auth" onClick={() => onSelectTab("events")}>
-        <span className="hud-auth-bolt" aria-hidden="true" /> {authFailures}
-        <small>/{totalEvents} auth fail</small> <b aria-hidden="true">+</b>
+      {/* Top-Right-of-Center Mirrored Sanity/Telemetry Gauge (item_ap.png + 07 / 12) */}
+      <button
+        type="button"
+        className="hud-sanity-pill"
+        aria-label="Synthetic event telemetry ratio"
+        onClick={() => onSelectTab("events")}
+      >
+        <span className="hud-sanity-icon" aria-hidden="true" />
+        <span className="hud-sanity-value">
+          {String(totalEvents).padStart(2, "0")} <small>/ 12</small>
+        </span>
       </button>
 
-      {/* Top-Right 5-Style EndfieldHUD Live UTC Clock Widget (HUDClockStyle.swift) */}
+      {/* Top-Right 5-Style EndfieldHUD Live UTC Clock Widget (BannerNode @ 1308,129,418x169) */}
       <div className="hud-clock-wrap" role="region" aria-label="Operational clock">
         <div
           className="hud-clock-card"
@@ -103,152 +115,151 @@ export function HudTopHeader({
           onClick={cycleClockStyle}
           title={`Clock face: ${CLOCK_STYLE_LABELS[style]} — click to switch`}
         >
-          {style === "stacked" && (
-            <>
-              <div className="hud-clock-datebar">
-                <span>{clockDate}</span>
-                <span>UTC</span>
-              </div>
-              <div className="hud-clock-row">
+          <span className="hud-clock-banner-bg" aria-hidden="true" />
+          <div className="hud-clock-body">
+            {style === "stacked" && (
+              <>
+                <div className="hud-clock-datebar">
+                  <span>{clockDate}</span>
+                  <span>UTC</span>
+                </div>
+                <div className="hud-clock-row">
+                  <time className="hud-clock-digits" aria-label="UTC operational clock">
+                    {clockTime}
+                  </time>
+                  <div className="hud-clock-eq" aria-hidden="true">
+                    {WEEKDAYS.map((day, idx) => (
+                      <span
+                        key={day}
+                        data-today={idx === weekdayIdx ? "true" : "false"}
+                        style={{ height: idx === weekdayIdx ? "100%" : "68%" }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {style === "digital" && (
+              <div className="hud-clock-digital">
                 <time className="hud-clock-digits" aria-label="UTC operational clock">
                   {clockTime}
                 </time>
-                <div className="hud-clock-eq" aria-hidden="true">
-                  {WEEKDAYS.map((day, idx) => (
-                    <span
-                      key={day}
-                      data-today={idx === weekdayIdx ? "true" : "false"}
-                      style={{ height: idx === weekdayIdx ? "100%" : "68%" }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {style === "digital" && (
-            <div className="hud-clock-digital">
-              <time className="hud-clock-digits" aria-label="UTC operational clock">
-                {clockTime}
-              </time>
-              <div className="hud-clock-ruler-row">
-                <span className="hud-clock-subdate">{clockDate}</span>
-                <div className="hud-clock-ruler" aria-hidden="true">
-                  {Array.from({ length: 30 }).map((_, idx) => {
-                    const active = idx * 2 <= second;
-                    const tall = idx % 5 === 0;
-                    return (
+                <div className="hud-clock-ruler-row">
+                  <span className="hud-clock-subdate">{clockDate}</span>
+                  <div className="hud-clock-ruler" aria-hidden="true">
+                    {Array.from({ length: 30 }).map((_, idx) => (
                       <i
                         key={idx}
-                        data-active={active ? "true" : "false"}
-                        data-tall={tall ? "true" : "false"}
+                        data-active={idx * 2 <= second ? "true" : "false"}
+                        data-tall={idx % 5 === 0 ? "true" : "false"}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {style === "split" && (
+              <div className="hud-clock-split">
+                <time className="hud-clock-digits hud-clock-hm" aria-label="UTC operational clock">
+                  {clockTime}
+                </time>
+                <span className="hud-clock-split-hm" aria-hidden="true">
+                  {hm}
+                </span>
+                <span className="hud-clock-split-div" aria-hidden="true" />
+                <div className="hud-clock-split-side" aria-hidden="true">
+                  <b>{ss}</b>
+                  <span>{clockDate}</span>
+                  <div className="hud-clock-secbar">
+                    <i style={{ width: `${((second + 1) / 60) * 100}%` }} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {style === "dial" && (
+              <div className="hud-clock-dial">
+                <svg className="hud-clock-dial-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <circle cx="32" cy="32" r="28" stroke="rgba(255,227,39,0.55)" strokeWidth="1.6" />
+                  {Array.from({ length: 12 }).map((_, i) => {
+                    const rad = (i * 30 * Math.PI) / 180;
+                    return (
+                      <line
+                        key={i}
+                        x1={32 + Math.sin(rad) * 21}
+                        y1={32 - Math.cos(rad) * 21}
+                        x2={32 + Math.sin(rad) * 26}
+                        y2={32 - Math.cos(rad) * 26}
+                        stroke="rgba(255,227,39,0.72)"
+                        strokeWidth={i % 3 === 0 ? "2" : "1.1"}
                       />
                     );
                   })}
+                  <line
+                    x1="32"
+                    y1="32"
+                    x2={32 + Math.sin((hourAngle * Math.PI) / 180) * 13}
+                    y2={32 - Math.cos((hourAngle * Math.PI) / 180) * 13}
+                    stroke="#f6f5ef"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="32"
+                    y1="32"
+                    x2={32 + Math.sin((minuteAngle * Math.PI) / 180) * 19}
+                    y2={32 - Math.cos((minuteAngle * Math.PI) / 180) * 19}
+                    stroke="#f6f5ef"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={32 - Math.sin((secondAngle * Math.PI) / 180) * 5}
+                    y1={32 + Math.cos((secondAngle * Math.PI) / 180) * 5}
+                    x2={32 + Math.sin((secondAngle * Math.PI) / 180) * 23}
+                    y2={32 - Math.cos((secondAngle * Math.PI) / 180) * 23}
+                    stroke="#ffe327"
+                    strokeWidth="1.2"
+                  />
+                  <circle cx="32" cy="32" r="2.2" fill="#ffe327" />
+                </svg>
+                <div className="hud-clock-dial-info">
+                  <time className="hud-clock-digits" aria-label="UTC operational clock">
+                    {clockTime}
+                  </time>
+                  <span className="hud-clock-subdate">{clockDate} · UTC</span>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {style === "split" && (
-            <div className="hud-clock-split">
-              <time className="hud-clock-digits hud-clock-hm" aria-label="UTC operational clock">
-                {clockTime}
-              </time>
-              <span className="hud-clock-split-hm" aria-hidden="true">
-                {hm}
-              </span>
-              <span className="hud-clock-split-div" aria-hidden="true" />
-              <div className="hud-clock-split-side" aria-hidden="true">
-                <b>{ss}</b>
-                <span>{clockDate}</span>
-                <div className="hud-clock-secbar">
-                  <i style={{ width: `${((second + 1) / 60) * 100}%` }} />
+            {style === "rail" && (
+              <div className="hud-clock-rail">
+                <div className="hud-clock-rail-top">
+                  <time className="hud-clock-digits" aria-label="UTC operational clock">
+                    {clockTime}
+                  </time>
+                  <span className="hud-clock-subdate">{clockDate}</span>
+                </div>
+                <div className="hud-clock-dayrail" aria-hidden="true">
+                  <div className="hud-clock-dayrail-track">
+                    <i style={{ width: `${dayProgressPct}%` }} />
+                  </div>
+                  <span className="hud-clock-dayrail-cursor" style={{ left: `${dayProgressPct}%` }} />
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {style === "dial" && (
-            <div className="hud-clock-dial">
-              <svg className="hud-clock-dial-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <circle cx="32" cy="32" r="28" stroke="rgba(255,227,39,0.55)" strokeWidth="1.6" />
-                {Array.from({ length: 12 }).map((_, i) => {
-                  const rad = (i * 30 * Math.PI) / 180;
-                  return (
-                    <line
-                      key={i}
-                      x1={32 + Math.sin(rad) * 21}
-                      y1={32 - Math.cos(rad) * 21}
-                      x2={32 + Math.sin(rad) * 26}
-                      y2={32 - Math.cos(rad) * 26}
-                      stroke="rgba(255,227,39,0.72)"
-                      strokeWidth={i % 3 === 0 ? "2" : "1.1"}
-                    />
-                  );
-                })}
-                <line
-                  x1="32"
-                  y1="32"
-                  x2={32 + Math.sin((hourAngle * Math.PI) / 180) * 13}
-                  y2={32 - Math.cos((hourAngle * Math.PI) / 180) * 13}
-                  stroke="#f6f5ef"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1="32"
-                  y1="32"
-                  x2={32 + Math.sin((minuteAngle * Math.PI) / 180) * 19}
-                  y2={32 - Math.cos((minuteAngle * Math.PI) / 180) * 19}
-                  stroke="#f6f5ef"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={32 - Math.sin((secondAngle * Math.PI) / 180) * 5}
-                  y1={32 + Math.cos((secondAngle * Math.PI) / 180) * 5}
-                  x2={32 + Math.sin((secondAngle * Math.PI) / 180) * 23}
-                  y2={32 - Math.cos((secondAngle * Math.PI) / 180) * 23}
-                  stroke="#ffe327"
-                  strokeWidth="1.2"
-                />
-                <circle cx="32" cy="32" r="2.2" fill="#ffe327" />
-              </svg>
-              <div className="hud-clock-dial-info">
-                <time className="hud-clock-digits" aria-label="UTC operational clock">
-                  {clockTime}
-                </time>
-                <span className="hud-clock-subdate">{clockDate} · UTC</span>
-              </div>
+            <div className="hud-clock-sep" aria-hidden="true" />
+            <div className="hud-clock-meta">
+              <span>WORK MODE · {spatialMode === "off" ? "FLAT" : spatialMode.toUpperCase()}</span>
+              <span className="hud-clock-dot">● DEMO MODE</span>
             </div>
-          )}
-
-          {style === "rail" && (
-            <div className="hud-clock-rail">
-              <div className="hud-clock-rail-top">
-                <time className="hud-clock-digits" aria-label="UTC operational clock">
-                  {clockTime}
-                </time>
-                <span className="hud-clock-subdate">{clockDate}</span>
-              </div>
-              <div className="hud-clock-dayrail" aria-hidden="true">
-                <div className="hud-clock-dayrail-track">
-                  <i style={{ width: `${dayProgressPct}%` }} />
-                </div>
-                <span className="hud-clock-dayrail-cursor" style={{ left: `${dayProgressPct}%` }} />
-              </div>
-            </div>
-          )}
-
-          <div className="hud-clock-sep" aria-hidden="true" />
-          <div className="hud-clock-meta">
-            <span>SOC · {spatialMode === "off" ? "FLAT" : spatialMode.toUpperCase()}</span>
-            <span className="hud-clock-dot">● DEMO MODE</span>
           </div>
         </div>
 
-        {/* 5-bar Clock Style Selector underneath card (Exact HUDClockStyle.swift indicators) */}
+        {/* 5-bar Clock Style Selector Indicators right under the card */}
         <div className="hud-clock-indicators" role="tablist" aria-label="Clock face styles">
           {CLOCK_STYLES.map((item, idx) => (
             <button

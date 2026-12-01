@@ -57,9 +57,9 @@ describe("1:1 EndfieldHUD Circular Radial Watch Interface (UI-01 / UI-05 / UI-06
     expect(dialTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByLabelText("UTC operational clock")).toBeInTheDocument();
 
-    // Zoom in world map and verify zoom readout updates
+    // Zoom in world map and verify zoom readout updates (3.1 * 1.45 = 4.495 -> 4.5×)
     await user.click(screen.getByRole("button", { name: "Zoom in world map" }));
-    expect(screen.getByText(/4\.0×/)).toBeInTheDocument();
+    expect(screen.getByText(/4\.5×/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Display" }));
     expect(screen.getByRole("button", { name: /Enable Gyro/i })).toBeInTheDocument();
