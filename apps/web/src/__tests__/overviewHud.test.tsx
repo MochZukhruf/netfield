@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/security/ThemeProvider";
@@ -35,8 +35,10 @@ describe("1:1 EndfieldHUD Circular Radial Watch Interface (UI-01 / UI-05 / UI-06
     expect(screen.getByRole("button", { name: "About" })).toBeInTheDocument();
 
     // Bottom curved yellow action tabs
-    expect(screen.getByRole("link", { name: /Event Log/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Activity/i })).toBeInTheDocument();
+    const quickActions = within(screen.getByRole("navigation", { name: "Bottom quick action arc" }));
+    expect(quickActions.getByRole("link", { name: "Event Log" })).toHaveAttribute("href", "/events");
+    expect(quickActions.getByRole("link", { name: "Activity" })).toHaveAttribute("href", "/settings");
+    expect(within(screen.getByLabelText("Tactical menu tiles")).getAllByRole("link")).toHaveLength(10);
   });
 
   it("switches center circular lens content via left curved tabs and toggles flat mode via power orb", async () => {
