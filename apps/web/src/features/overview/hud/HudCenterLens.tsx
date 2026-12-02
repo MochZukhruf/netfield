@@ -18,6 +18,7 @@ interface HudCenterLensProps {
   onEnableGyro: () => void;
   onRecalibrate: () => void;
   onToggleTheme: () => void;
+  onOpenModule?: (href: string) => void;
 }
 
 export function HudCenterLens({
@@ -28,8 +29,22 @@ export function HudCenterLens({
   onSelectMode,
   onEnableGyro,
   onRecalibrate,
-  onToggleTheme
+  onToggleTheme,
+  onOpenModule
 }: HudCenterLensProps) {
+  const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (
+      onOpenModule &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.button === 0
+    ) {
+      event.preventDefault();
+      onOpenModule(href);
+    }
+  };
   return (
     <section className="hud-lens" id="hud-lens" aria-label="Tactical lens" data-view={activeTab}>
       <TacticalLensMap />
@@ -53,7 +68,9 @@ export function HudCenterLens({
                 <button onClick={onRecalibrate}>Recalibrate</button>
                 <button onClick={onToggleTheme}>Theme · {theme}</button>
               </div>
-              <Link href="/settings">Full settings ↗</Link>
+              <Link href="/settings" onClick={(e) => handleLinkClick(e, "/settings")}>
+                Full settings ↗
+              </Link>
             </>
           )}
           {activeTab === "events" && (
@@ -68,7 +85,9 @@ export function HudCenterLens({
                   </li>
                 ))}
               </ul>
-              <Link href="/events">Open Flat Event Log ↗</Link>
+              <Link href="/events" onClick={(e) => handleLinkClick(e, "/events")}>
+                Open Flat Event Log ↗
+              </Link>
             </>
           )}
           {activeTab === "security" && (

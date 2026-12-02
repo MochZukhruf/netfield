@@ -35,10 +35,14 @@ function sampleSceneRowX(yPx: number): number {
 
 export function HudRightWing({
   rows,
+  activeModuleHref,
+  onOpenModule,
   onRecalibrate,
   onToggleTheme
 }: {
   rows: WorkspaceDefinition[][];
+  activeModuleHref?: string | null;
+  onOpenModule?: (href: string) => void;
   onRecalibrate?: () => void;
   onToggleTheme?: () => void;
 }) {
@@ -96,6 +100,7 @@ export function HudRightWing({
   useEffect(() => {
     const onWindowWheel = (e: WheelEvent) => {
       if (e.defaultPrevented || e.ctrlKey) return;
+      if (document.body.dataset.hudModalOpen === "true") return;
 
       // Never hijack scrolling if cursor is inside the circular lens (World Map or Display/Events pane)
       const lens = document.getElementById("hud-lens");
@@ -234,7 +239,27 @@ export function HudRightWing({
               }}
             >
               {pair.map((ws) => (
-                <Link key={ws.code} href={ws.href} className="hud-module" draggable={false} title={ws.subtitle}>
+                <Link
+                  key={ws.code}
+                  href={ws.href}
+                  className="hud-module"
+                  data-modal-active={activeModuleHref === ws.href ? "true" : "false"}
+                  draggable={false}
+                  title={ws.subtitle}
+                  onClick={(e) => {
+                    if (
+                      onOpenModule &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey &&
+                      e.button === 0
+                    ) {
+                      e.preventDefault();
+                      onOpenModule(ws.href);
+                    }
+                  }}
+                >
                   <span className="hud-module-ghost" aria-hidden="true" />
                   <span className="hud-module-plate" aria-hidden="true" />
                   <span className="hud-module-aim" aria-hidden="true" />

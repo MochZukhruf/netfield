@@ -1601,3 +1601,696 @@
   .hud-profile-details small, .hud-profile-level span { font-size: 9px; }
   .hud-footer { flex-wrap: wrap; height: auto; min-height: 38px; gap: 4px 12px; padding: 6px 4%; }
 }
+
+
+/* ==========================================================================
+   ENDFIELDHUD FLOATING GLASSMORPHISM MODULE MODAL (HUDDesignMotion + Overlay)
+   - Standard easing E: cubic-bezier(0.2, 0.8, 0.2, 1) (380ms enter, 450ms wipe)
+   - Snap easing SNAP:  cubic-bezier(0.2, 0.9, 0.1, 1) (420ms rule grow)
+   - Exit easing:       cubic-bezier(0.42, 0, 1, 1)    (200ms fade/lift out)
+   ========================================================================== */
+
+.hud-stage-shell {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hud-stage-shell[data-modal-open="true"] {
+  transform: scale(0.972);
+  filter: brightness(0.48) blur(3.5px) saturate(0.84);
+}
+
+/* Active highlight on right-wing tile while its floating modal is open */
+.hud-module[data-modal-active="true"] .hud-module-plate {
+  opacity: 1;
+  transform: translate(0.1cqw, -0.14cqw) scale(1.03);
+  filter: brightness(1.1);
+}
+.hud-module[data-modal-active="true"] .hud-module-aim {
+  opacity: 1;
+  transform: translate(0.1cqw, -0.14cqw) scale(1.04);
+}
+
+@keyframes efBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes efBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* HUDMotion.enter (stIn): hits full opacity at 60% while gliding smoothly to rest */
+@keyframes efModalEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--ef-enter-x, 32px), var(--ef-enter-y, 12px), 0) scale(0.945);
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* HUDConfirmBar / HUDToast fadeOut + gentle lift */
+@keyframes efModalExit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.955);
+  }
+}
+
+/* HUDDesignHeader title wipe with fade (.45s E) */
+@keyframes efTitleWipe {
+  0% {
+    opacity: 0.15;
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-8px);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translateX(0);
+  }
+}
+
+/* HUDDesignHeader yellow-lead rule grow (.42s E after .05s) */
+@keyframes efRuleGrow {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* HUDDeploymentFlicker subtle 1-pulse luminous lock-on sheen along top glass edge */
+@keyframes efSignalFlicker {
+  0% { opacity: 0; transform: scaleX(0.15); }
+  22% { opacity: 0.95; transform: scaleX(1); }
+  38% { opacity: 0.22; }
+  56% { opacity: 0.88; }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes efPageSwapIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hud-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(10, 14, 15, 0.36) 0%,
+    rgba(5, 8, 9, 0.68) 76%,
+    rgba(2, 4, 5, 0.82) 100%
+  );
+  backdrop-filter: blur(10px) saturate(118%);
+  -webkit-backdrop-filter: blur(10px) saturate(118%);
+  transform: none;
+}
+
+.hud-modal-backdrop[data-phase="open"] {
+  animation: efBackdropIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.hud-modal-backdrop[data-phase="closing"] {
+  animation: efBackdropOut 200ms cubic-bezier(0.42, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.hud-modal-glass {
+  position: relative;
+  width: min(1160px, 94vw);
+  height: min(84vh, 820px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(
+    158deg,
+    rgba(26, 31, 33, 0.74) 0%,
+    rgba(15, 19, 21, 0.81) 54%,
+    rgba(10, 13, 15, 0.88) 100%
+  );
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  box-shadow:
+    0 34px 96px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 250, 0, 0.12),
+    0 0 46px rgba(255, 250, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 250, 0, 0.1);
+  color: var(--aegis-ink-primary);
+  user-select: text;
+  -webkit-user-select: text;
+  will-change: transform, opacity;
+}
+
+[data-theme="light"] .hud-modal-glass {
+  border-color: rgba(20, 24, 24, 0.18);
+  background: linear-gradient(
+    158deg,
+    rgba(249, 250, 245, 0.82) 0%,
+    rgba(235, 238, 232, 0.88) 100%
+  );
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(20, 24, 24, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Subtle glass grid refraction texture inside modal frame */
+.hud-modal-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 45%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 45%);
+}
+
+.hud-modal-glass[data-phase="open"] {
+  animation: efModalEnter 380ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.hud-modal-glass[data-phase="closing"] {
+  animation: efModalExit 200ms cubic-bezier(0.42, 0, 1, 1) forwards;
+}
+
+/* Endfield Yellow Tactical Corner Brackets */
+.hud-modal-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 4;
+}
+.hud-modal-corner-tl {
+  top: 0;
+  left: 0;
+  border-top: 2px solid #fffa00;
+  border-left: 2px solid #fffa00;
+}
+.hud-modal-corner-tr {
+  top: 0;
+  right: 0;
+  border-top: 2px solid rgba(255, 255, 255, 0.52);
+  border-right: 2px solid rgba(255, 255, 255, 0.52);
+}
+.hud-modal-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.42);
+  border-left: 2px solid rgba(255, 255, 255, 0.42);
+}
+.hud-modal-corner-br {
+  bottom: 0;
+  right: 0;
+  border-bottom: 2px solid #fffa00;
+  border-right: 2px solid #fffa00;
+}
+
+.hud-modal-flicker-bar {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fffa00 30%, rgba(255, 255, 255, 0.9) 50%, #fffa00 70%, transparent);
+  transform-origin: center;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+}
+.hud-modal-glass[data-phase="open"] .hud-modal-flicker-bar {
+  animation: efSignalFlicker 380ms cubic-bezier(0.2, 0.9, 0.1, 1) forwards;
+}
+
+/* Endfield Module Header (HUDDesignHeader.swift) */
+.hud-modal-header {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding: 16px 22px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.01));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="light"] .hud-modal-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12));
+  border-bottom-color: rgba(20, 24, 24, 0.12);
+}
+
+.hud-modal-crumb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--aegis-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--aegis-ink-muted);
+}
+
+.hud-modal-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-modal-crumb-current {
+  color: var(--aegis-ink-primary);
+  font-weight: 700;
+}
+
+.hud-modal-code-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-modal-hatch {
+  width: 34px;
+  height: 7px;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.55) 0 2px,
+    transparent 2px 5px
+  );
+  opacity: 0.65;
+}
+
+[data-theme="light"] .hud-modal-hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(20, 24, 24, 0.45) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.hud-modal-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.hud-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  animation: efTitleWipe 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hud-modal-title-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 250, 0, 0.42);
+  background: rgba(255, 250, 0, 0.1);
+  color: #fffa00;
+  flex: 0 0 auto;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+[data-theme="light"] .hud-modal-title-icon {
+  background: #151819;
+  color: #fffa00;
+}
+
+.hud-modal-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hud-modal-title {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.hud-modal-subtitle {
+  font-size: 12px;
+  color: var(--aegis-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hud-modal-action-btn,
+.hud-modal-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-family: var(--aegis-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--aegis-ink-primary);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.hud-modal-action-btn:hover {
+  border-color: #fffa00;
+  background: rgba(255, 250, 0, 0.14);
+}
+
+.hud-modal-close-btn {
+  border-color: rgba(255, 250, 0, 0.45);
+  background: rgba(255, 250, 0, 0.14);
+  color: #fffa00;
+}
+
+[data-theme="light"] .hud-modal-close-btn {
+  background: #151819;
+  color: #fffa00;
+  border-color: #151819;
+}
+
+.hud-modal-close-btn:hover {
+  background: #fffa00;
+  color: #121414;
+  border-color: #fffa00;
+}
+
+/* Signature Yellow-Lead Rule Line + Tick Ladder + Dark Counter Plate */
+.hud-modal-rule {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 16px;
+  transform-origin: left center;
+  animation: efRuleGrow 420ms cubic-bezier(0.2, 0.9, 0.1, 1) 50ms both;
+}
+
+.hud-modal-rule-lead {
+  width: 56px;
+  height: 3px;
+  background: #fffa00;
+  flex: 0 0 auto;
+}
+
+.hud-modal-rule-line {
+  flex: 1 1 auto;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="light"] .hud-modal-rule-line {
+  background: rgba(20, 24, 24, 0.22);
+}
+
+.hud-modal-rule-ladder {
+  width: 81px;
+  height: 8px;
+  margin-right: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.42) 0 1px,
+    transparent 1px 9px
+  );
+  flex: 0 0 auto;
+}
+
+[data-theme="light"] .hud-modal-rule-ladder {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(20, 24, 24, 0.35) 0 1px,
+    transparent 1px 9px
+  );
+}
+
+.hud-modal-rule-counter {
+  padding: 2px 8px;
+  background: #151515;
+  color: #fffa00;
+  font-family: var(--aegis-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  flex: 0 0 auto;
+}
+
+/* In-Modal Quick Switcher Pills */
+.hud-modal-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.hud-modal-switcher::-webkit-scrollbar {
+  display: none;
+}
+
+.hud-modal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--aegis-ink-muted);
+  font-family: var(--aegis-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.hud-modal-pill:hover {
+  border-color: rgba(255, 250, 0, 0.55);
+  color: var(--aegis-ink-primary);
+}
+
+.hud-modal-pill[data-active="true"] {
+  background: #fffa00;
+  border-color: #fffa00;
+  color: #121414;
+  font-weight: 800;
+}
+
+/* Glass Content Body + HUDPageSwap transition */
+.hud-modal-body {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 22px 24px;
+  transition: opacity 130ms cubic-bezier(0.42, 0, 1, 1), transform 130ms cubic-bezier(0.42, 0, 1, 1);
+}
+
+.hud-modal-body[data-swap="leaving"] {
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
+}
+
+.hud-modal-body[data-swap="entering"] {
+  animation: efPageSwapIn 280ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* Harmonize nested panels & tables inside the floating glass frame */
+.hud-modal-body .aegis-panel {
+  background: rgba(18, 22, 24, 0.54);
+  border-color: rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-theme="light"] .hud-modal-body .aegis-panel {
+  background: rgba(255, 255, 255, 0.64);
+  border-color: rgba(20, 24, 24, 0.14);
+}
+
+.hud-modal-body .aegis-table-wrap {
+  background: rgba(14, 17, 19, 0.52);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="light"] .hud-modal-body .aegis-table-wrap {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+/* Scheduled Milestone Glass Preview Card inside modal */
+.hud-modal-scheduled {
+  display: grid;
+  gap: 16px;
+}
+
+.hud-modal-scheduled-hero {
+  padding: 18px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid #fffa00;
+  background: rgba(255, 255, 255, 0.04);
+  display: grid;
+  gap: 8px;
+}
+
+.hud-modal-scheduled-badge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--aegis-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fffa00;
+}
+
+[data-theme="light"] .hud-modal-scheduled-badge {
+  color: #7c6900;
+}
+
+.hud-modal-scheduled-hero h3 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.hud-modal-scheduled-hero p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--aegis-ink-muted);
+}
+
+.hud-modal-cap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.hud-modal-cap-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 12.5px;
+  line-height: 1.45;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+
+.hud-modal-cap-idx {
+  font-family: var(--aegis-font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fffa00;
+  padding: 1px 5px;
+  background: #151515;
+  flex: 0 0 auto;
+}
+
+.hud-modal-scheduled-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Touch & Tablet Sizing */
+@media (max-width: 760px) {
+  .hud-modal-glass {
+    width: 100%;
+    height: min(90vh, 860px);
+  }
+  .hud-modal-header {
+    padding: 12px 14px 10px;
+  }
+  .hud-modal-body {
+    padding: 12px 14px 18px;
+  }
+  .hud-modal-subtitle {
+    display: none;
+  }
+}
+
+/* Reduced Motion Respect (UI-09 / EndfieldHUD HUDDesignEnvironment.reducesMotion) */
+@media (prefers-reduced-motion: reduce) {
+  .hud-stage-shell,
+  .hud-modal-backdrop,
+  .hud-modal-glass,
+  .hud-modal-title-wrap,
+  .hud-modal-rule,
+  .hud-modal-flicker-bar,
+  .hud-modal-body {
+    animation: none !important;
+    transition: none !important;
+  }
+}

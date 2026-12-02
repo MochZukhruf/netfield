@@ -9,6 +9,7 @@ import { HudBottomArc } from "./hud/HudBottomArc";
 import { HudCenterLens } from "./hud/HudCenterLens";
 import { HudGlyph } from "./hud/HudGlyph";
 import { HudLeftWing, type CenterLensTab } from "./hud/HudLeftWing";
+import { HudModuleModal, type ModalOrigin } from "./hud/HudModuleModal";
 import { HudOuterRings } from "./hud/HudOuterRings";
 import { HudRightWing } from "./hud/HudRightWing";
 import { HudTopHeader } from "./hud/HudTopHeader";
@@ -39,12 +40,19 @@ export function OverviewHud() {
   const { theme, toggleTheme } = useTheme();
   const { snapshot, setMode, enableGyroFromUserGesture, recalibrateGyro } = useSpatialInput();
   const [lensTab, setLensTab] = useState<CenterLensTab>("system");
+  const [activeModalHref, setActiveModalHref] = useState<string | null>(null);
+  const [modalOrigin, setModalOrigin] = useState<ModalOrigin>("right");
   const [clock, setClock] = useState<{ time: string; dateStr: string }>({
     time: "06:00:00",
     dateStr: "TUE DEC 1"
   });
   const uniqueHosts = new Set(events.map((event) => event.asset_id)).size;
   const authFailures = events.filter((e) => e.category === "authentication" && e.outcome === "failure").length;
+
+  const openModuleModal = (href: string, origin: ModalOrigin = "right") => {
+    setModalOrigin(origin);
+    setActiveModalHref(href);
+  };
 
   useEffect(() => {
     const tick = () => {
@@ -57,35 +65,52 @@ export function OverviewHud() {
 
   return (
     <>
-      <SpatialStage ariaLabel="AEGIS EndfieldHUD-style circular spatial watch interface">
-        <HudOuterRings />
-        <HudCenterLens
-          activeTab={lensTab}
-          events={events}
-          snapshot={snapshot}
-          theme={theme}
-          onSelectMode={setMode}
-          onEnableGyro={enableGyroFromUserGesture}
-          onRecalibrate={recalibrateGyro}
-          onToggleTheme={toggleTheme}
-        />
-        <HudTopHeader
-          totalEvents={events.length}
-          authFailures={authFailures}
-          uniqueHosts={uniqueHosts}
-          clockTime={clock.time}
-          clockDate={clock.dateStr}
-          spatialMode={snapshot.mode}
-          onSelectTab={setLensTab}
-        />
-        <HudLeftWing activeTab={lensTab} onSelectTab={setLensTab} />
-        <HudRightWing rows={rows} onRecalibrate={recalibrateGyro} onToggleTheme={toggleTheme} />
-        <HudBottomArc
-          spatialOff={snapshot.mode === "off"}
-          onToggleFlat={() => setMode(snapshot.mode === "off" ? "auto" : "off")}
-          operator={user}
-        />
-      </SpatialStage>
+      <div className="hud-stage-shell" data-modal-open={activeModalHref ? "true" : "false"}>
+        <SpatialStage ariaLabel="AEGIS EndfieldHUD-style circular spatial watch interface">
+          <HudOuterRings />
+          <HudCenterLens
+            activeTab={lensTab}
+            events={events}
+            snapshot={snapshot}
+            theme={theme}
+            onSelectMode={setMode}
+            onEnableGyro={enableGyroFromUserGesture}
+            onRecalibrate={recalibrateGyro}
+            onToggleTheme={toggleTheme}
+            onOpenModule={(href) => openModuleModal(href, "center")}
+          />
+          <HudTopHeader
+            totalEvents={events.length}
+            authFailures={authFailures}
+            uniqueHosts={uniqueHosts}
+            clockTime={clock.time}
+            clockDate={clock.dateStr}
+            spatialMode={snapshot.mode}
+            onSelectTab={setLensTab}
+          />
+          <HudLeftWing activeTab={lensTab} onSelectTab={setLensTab} />
+          <HudRightWing
+            rows={rows}
+            activeModuleHref={activeModalHref}
+            onOpenModule={(href) => openModuleModal(href, "right")}
+            onRecalibrate={recalibrateGyro}
+            onToggleTheme={toggleTheme}
+          />
+          <HudBottomArc
+            spatialOff={snapshot.mode === "off"}
+            onToggleFlat={() => setMode(snapshot.mode === "off" ? "auto" : "off")}
+            operator={user}
+            onOpenModule={(href, origin) => openModuleModal(href, origin)}
+          />
+        </SpatialStage>
+      </div>
+
+      <HudModuleModal
+        activeHref={activeModalHref}
+        origin={modalOrigin}
+        onSelectHref={(href) => setActiveModalHref(href)}
+        onClose={() => setActiveModalHref(null)}
+      />
 
       <footer className="hud-footer">
         <span className="hud-demo">

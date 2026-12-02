@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/security/ThemeProvider";
@@ -121,5 +121,36 @@ describe("1:1 EndfieldHUD Circular Radial Watch Interface (UI-01 / UI-05 / UI-06
     expect(isPointInsideMapCircle(450, 300, circleRect)).toBe(true);   // inside right rim
     expect(isPointInsideMapCircle(110, 110, circleRect)).toBe(false);  // top-left square corner outside circle!
     expect(isPointInsideMapCircle(490, 490, circleRect)).toBe(false);  // bottom-right square corner outside circle!
+  });
+
+  it("opens right-wing modules in floating EndfieldHUD glassmorphism modal with fade-in/out without leaving Watch HUD", async () => {
+    const user = userEvent.setup();
+    renderWatchHud();
+
+    const rightWing = within(screen.getByLabelText("Tactical menu tiles"));
+    const eventLogTile = rightWing.getByRole("link", { name: "Event Log" });
+
+    // Clicking a right-wing tile opens the floating glass modal instead of navigating away
+    await user.click(eventLogTile);
+    const dialog = screen.getByRole("dialog", { name: /Event Log floating tactical workspace/i });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveAttribute("data-phase", "open");
+    expect(document.body.dataset.hudModalOpen).toBe("true");
+    expect(screen.getByText(/Technical Event Log — Flat Analyst Mode/i)).toBeInTheDocument();
+
+    // Switching modules directly inside the modal via the quick-switcher rail
+    const switcher = within(screen.getByRole("navigation", { name: "Switch floating module" }));
+    await user.click(switcher.getByRole("button", { name: "Detections" }));
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: /Detections floating tactical workspace/i })).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Milestone M4 — Detection Engineering/i)).toBeInTheDocument();
+
+    // Closing triggers smooth fade-out phase then unmounts and clears modal-open body flag
+    await user.click(screen.getByRole("button", { name: /Close Detections modal/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: /floating tactical workspace/i })).not.toBeInTheDocument();
+    });
+    expect(document.body.dataset.hudModalOpen).toBe("false");
   });
 });

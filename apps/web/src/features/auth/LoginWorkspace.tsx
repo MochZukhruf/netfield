@@ -14,7 +14,7 @@ interface AuthStatusResponse {
   degraded?: boolean;
 }
 
-export function LoginWorkspace() {
+export function LoginWorkspace({ onAuthenticated }: { onAuthenticated?: () => void } = {}) {
   const router = useRouter();
   const { user, loading: authLoading, refresh, logout } = useAuth();
   const [status, setStatus] = useState<AuthStatusResponse | null>(null);
@@ -102,7 +102,11 @@ export function LoginWorkspace() {
       }
 
       await refresh();
-      router.push("/settings");
+      if (onAuthenticated) {
+        onAuthenticated();
+      } else {
+        router.push("/settings");
+      }
     } catch {
       setErrorMsg("Network error while contacting AEGIS authentication service");
     } finally {
