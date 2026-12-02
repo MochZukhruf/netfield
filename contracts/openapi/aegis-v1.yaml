@@ -1,19 +1,22 @@
 openapi: 3.1.0
 info:
   title: AEGIS Security Operations API
-  version: 0.1.0-m0
+  version: 0.2.0-m2
   description: >
-    Proposed contract for AEGIS REST API (Section 5 of AEGIS-SPEC-v0.1).
-    M0 implements health, synthetic demo event search, schema validation, and fail-closed raw event authorization.
+    Contract for AEGIS REST API (Section 5 of AEGIS-SPEC-v0.1, ADR-0003).
+    M2 implements fail-closed authentication, dual-layer RBAC, operator access management,
+    append-only security audit viewing, stable asset inventory, and single-use agent enrollment tokens.
     All timestamps are UTC RFC 3339. Error responses are stable and never include secrets.
 servers:
+  - url: https://netfield-rose.vercel.app
+    description: Hybrid Vercel + Supabase production console (ADR-0003)
   - url: http://127.0.0.1:8080
-    description: Local development server (TLS required outside local loopback per SEC-01)
+    description: Self-hosted local Go server (TLS required outside local loopback per SEC-01)
 paths:
   /api/v1/health:
     get:
       operationId: getHealth
-      summary: Service liveness and M0 mode status
+      summary: Service liveness, database connectivity, and bootstrap status
       responses:
         "200":
           description: Service is reachable
@@ -21,13 +24,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+  /api/v1/auth/status:
+    get:
+      operationId: getAuthStatus
+      summary: Check whether backend is configured and initial administrator bootstrap is complete
+      responses:
+        "200":
+          description: Initialization state (zero PII)
   /api/v1/auth/login:
     post:
       operationId: login
-      summary: Authenticate user and issue HttpOnly session cookie (M2)
+      summary: Authenticate operator via email/password and issue HttpOnly/SameSite session cookie (M2)
       responses:
-        "501":
-          description: Scheduled for M2 Core Platform
+        "200":
+          description: Authenticated operator profile and effective permissions
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Account disabled, CSRF rejected, or bootstrap locked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/auth/signup:
+    post:
+      operationId: signup
+      summary: Register operator (first account may claim administrator atomically; subsequent accounts start as viewer)
+      responses:
+        "201":
+          description: Account provisioned and authenticated
+        "202":
+          description: Account created; email confirmation required before first login
+        "403":
+          description: Bootstrap already completed or CSRF rejected
           content:
             application/json:
               schema:
@@ -35,10 +68,12 @@ paths:
   /api/v1/auth/logout:
     post:
       operationId: logout
-      summary: Invalidate active user session (M2)
+      summary: Audit logout and invalidate active HttpOnly user session (M2)
       responses:
-        "501":
-          description: Scheduled for M2 Core Platform
+        "200":
+          description: Session invalidated
+        "401":
+          description: Unauthenticated
           content:
             application/json:
               schema:
@@ -46,25 +81,164 @@ paths:
   /api/v1/auth/me:
     get:
       operationId: getCurrentUser
-      summary: Return authenticated principal and effective permissions (M2)
+      summary: Return server-verified principal, roles, and effective permissions (M2)
       responses:
+        "200":
+          description: Authenticated operator profile
         "401":
           description: Unauthenticated (fail-closed default)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      summary: List platform operators and RBAC assignments (requires users:read)
+      responses:
+        "200":
+          description: Operator directory
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Missing users:read permission
+  /api/v1/users/{id}/roles:
+    patch:
+      operationId: updateUserAccess
+      summary: Update operator role, active flag, and explicit response:approve grant (requires users:manage)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Access updated and audited
+        "403":
+          description: Missing users:manage permission
+        "409":
+          description: Cannot demote or disable last active administrator
+  /api/v1/assets:
+    get:
+      operationId: listAssets
+      summary: List managed assets with stable identifiers, software snapshots, and computed freshness (requires assets:read)
+      responses:
+        "200":
+          description: Asset inventory and freshness summary
+        "401":
+          description: Unauthenticated
+    post:
+      operationId: upsertAsset
+      summary: Register or update asset by stable identifier without duplicating asset IDs on rename (requires assets:write)
+      responses:
+        "200":
+          description: Existing asset updated in place
+        "201":
+          description: New asset registered
+        "403":
+          description: Missing assets:write permission
+  /api/v1/assets/{id}:
+    patch:
+      operationId: updateAsset
+      summary: Rename hostname or update OS metadata on an existing stable asset ID (requires assets:write)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Asset updated and audited
+        "403":
+          description: Missing assets:write permission
+  /api/v1/agents:
+    get:
+      operationId: listAgents
+      summary: List enrolled endpoint agents and heartbeat freshness (requires assets:read; credentials require agents:enroll)
+      responses:
+        "200":
+          description: Agent registry
+        "401":
+          description: Unauthenticated
+  /api/v1/agents/{id}/revoke:
+    post:
+      operationId: revokeAgent
+      summary: Revoke enrolled agent and active credentials with audited reason (requires agents:enroll)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Agent and credentials revoked
+        "403":
+          description: Missing agents:enroll permission
+  /api/v1/agents/enrollment-tokens:
+    get:
+      operationId: listEnrollmentTokens
+      summary: List issued enrollment token prefixes and status (requires agents:enroll)
+      responses:
+        "200":
+          description: Token metadata list (never returns raw token secrets)
+    post:
+      operationId: issueEnrollmentToken
+      summary: Issue single-use expiring agent enrollment token (US-01, requires agents:enroll)
+      responses:
+        "201":
+          description: Raw one-time token returned once; only SHA-256 hash is persisted
+        "403":
+          description: Missing agents:enroll permission
+  /api/v1/agents/enrollment-tokens/{id}:
+    delete:
+      operationId: revokeEnrollmentToken
+      summary: Revoke unused enrollment token (US-01, requires agents:enroll)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Token revoked and audited
   /api/v1/agents/enroll:
     post:
       operationId: enrollAgent
-      summary: One-time token agent enrollment over TLS (M3)
+      summary: Redeem single-use expiring enrollment token over TLS and bind stable asset identity (US-01)
       responses:
-        "501":
-          description: Scheduled for M3 SIEM Pipeline
+        "201":
+          description: Agent enrolled and credential fingerprint issued
+        "401":
+          description: Token invalid, expired, or revoked
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "409":
+          description: One-time token already used
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/audit:
+    get:
+      operationId: listAuditEntries
+      summary: Query append-only security audit log with cursor pagination (requires audit:read)
+      responses:
+        "200":
+          description: Bounded audit entries list
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Missing audit:read permission
   /api/v1/events:
     get:
       operationId: listEvents

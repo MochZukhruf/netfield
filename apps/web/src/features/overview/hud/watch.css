@@ -1151,6 +1151,9 @@
   gap: 4.5%;
   padding: 0.55% 1.0%;
   overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
   transform: translateZ(20px);
   border: 0.13cqw solid rgba(114, 214, 152, 0.52);
   border-right-color: #5bf299;

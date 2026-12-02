@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/security/AuthProvider";
 import { useTheme } from "@/components/security/ThemeProvider";
 import { SpatialStage } from "@/components/spatial/SpatialStage";
 import { useSpatialInput } from "@/components/spatial/SpatialProvider";
@@ -34,6 +35,7 @@ function formatUtcNow(date: Date): { time: string; dateStr: string } {
 
 export function OverviewHud() {
   const { events } = useMemo(getDemoFixtureBundle, []);
+  const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { snapshot, setMode, enableGyroFromUserGesture, recalibrateGyro } = useSpatialInput();
   const [lensTab, setLensTab] = useState<CenterLensTab>("system");
@@ -81,6 +83,7 @@ export function OverviewHud() {
         <HudBottomArc
           spatialOff={snapshot.mode === "off"}
           onToggleFlat={() => setMode(snapshot.mode === "off" ? "auto" : "off")}
+          operator={user}
         />
       </SpatialStage>
 

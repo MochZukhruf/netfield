@@ -49,10 +49,10 @@ export const AEGIS_WORKSPACES: WorkspaceDefinition[] = [
     href: "/assets",
     title: "Asset Roster",
     shortLabel: "ASSETS",
-    subtitle: "Stable endpoint identities, mTLS enrollment & heartbeat status",
+    subtitle: "Stable endpoint identities, one-time token enrollment & heartbeat status",
     priority: "P0",
-    milestone: "M2/M3",
-    status: "SCHEDULED",
+    milestone: "M2",
+    status: "ACTIVE",
     tier: "primary",
     icon: "nodes",
     orbitSlot: 3

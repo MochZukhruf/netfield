@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { useAuth } from "./AuthProvider";
 import { HudIcon } from "./HudIcons";
 import { useTheme } from "./ThemeProvider";
 import { ScreenSpaceOverlay } from "@/components/spatial/ScreenSpaceOverlay";
@@ -12,6 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const { user, loading: authLoading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isWatchHud = pathname === "/" || pathname === "/overview";
@@ -56,11 +58,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="aegis-mono aegis-topbar-title">
               {currentWs ? `${currentWs.code} · ${currentWs.title.toUpperCase()}` : pathname.toUpperCase()}
             </span>
-            <span className="aegis-nav-badge aegis-hide-compact">DEMO FIXTURES ONLY</span>
+            <span className="aegis-nav-badge aegis-hide-compact">
+              {pathname === "/assets" || pathname === "/settings" || pathname === "/login"
+                ? "M2 LIVE RBAC"
+                : "DEMO FIXTURES"}
+            </span>
           </div>
 
           <div className="aegis-header-meta">
-            <span className="aegis-nav-badge aegis-hide-compact">AUTH: FAIL-CLOSED M0</span>
+            {authLoading ? (
+              <span className="aegis-nav-badge aegis-hide-compact">AUTH: SYNCING</span>
+            ) : user ? (
+              <Link
+                href="/settings"
+                className="aegis-btn"
+                aria-label="Active operator session and permissions"
+              >
+                {user.username.toUpperCase()} · {(user.roles[0] ?? "viewer").toUpperCase()}
+              </Link>
+            ) : (
+              <Link href="/login" className="aegis-btn aegis-btn-accent" aria-label="Sign in to AEGIS">
+                SIGN IN
+              </Link>
+            )}
             <button
               type="button"
               className="aegis-btn"

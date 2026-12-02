@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import type { OperatorProfile } from "@/lib/security/rbac";
 
 interface HudBottomArcProps {
   spatialOff?: boolean;
   onToggleFlat?: () => void;
+  operator?: OperatorProfile | null;
 }
 
-export function HudBottomArc({ spatialOff = false, onToggleFlat }: HudBottomArcProps) {
+export function HudBottomArc({
+  spatialOff = false,
+  onToggleFlat,
+  operator = null
+}: HudBottomArcProps) {
+  const roleLabel = operator?.roles[0]?.toUpperCase() ?? "DEMO";
+  const shortUid = operator ? operator.id.slice(0, 8).toUpperCase() : "AEGIS-LAB-01";
+
   return (
     <>
       {/* Bottom-Left Red Power / Flat-Mode Orb (exact quit_icon.png + quit_icon_bg.png) */}
@@ -26,28 +35,33 @@ export function HudBottomArc({ spatialOff = false, onToggleFlat }: HudBottomArcP
       )}
 
       {/* Bottom-Left Operator Profile Card (exact business_card_topic_bp_1_3.png + icon_user_avatar_frame_bp_1.png) */}
-      <div className="hud-profile" aria-label="Operator profile status">
+      <Link
+        href={operator ? "/settings" : "/login"}
+        className="hud-profile"
+        aria-label="Operator profile status"
+        title={operator ? `Operator ${operator.username} (${roleLabel}) settings` : "Sign in to AEGIS operator session"}
+      >
         <span className="hud-profile-backdrop" aria-hidden="true" />
         <span className="hud-portrait-wrap" aria-hidden="true">
           <span className="hud-portrait" />
           <span className="hud-portrait-frame" />
         </span>
         <div className="hud-profile-details">
-          <strong>Lab Operator</strong>
+          <strong>{operator ? operator.username : "Lab Operator"}</strong>
           <div className="hud-profile-level">
-            <b>60</b>
+            <b>{operator ? operator.permissions.length : 60}</b>
             <span>
               Authority
               <br />
-              <em>MAX · DEMO</em>
+              <em>{operator ? `${roleLabel} · LIVE` : "SIGN IN · DEMO"}</em>
             </span>
           </div>
-          <small>UID: AEGIS-LAB-01</small>
+          <small>UID: {shortUid}</small>
         </div>
         <span className="hud-profile-mark" aria-hidden="true">
           ❯❯
         </span>
-      </div>
+      </Link>
 
       {/* Lower Curved Gold Quick-Action Arc using EXACT WatchSource plates (watchfactory_bg.png & watchfactory_r_bg.png) */}
       <nav className="hud-gold-arc" aria-label="Bottom quick action arc">
