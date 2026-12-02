@@ -60,6 +60,23 @@ export function HudTopHeader({
   const { hour, minute, second, hm, ss, weekdayIdx } = parseClockParts(clockTime, clockDate);
 
   const cycleClockStyle = () => setStyleIdx((prev) => (prev + 1) % CLOCK_STYLES.length);
+  const swipeStartRef = useState<{ x: number; y: number } | null>(null);
+  const [swipeStart, setSwipeStart] = swipeStartRef;
+
+  const handleClockPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    setSwipeStart({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleClockPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!swipeStart) return;
+    const dx = e.clientX - swipeStart.x;
+    const dy = e.clientY - swipeStart.y;
+    setSwipeStart(null);
+    if (Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy)) {
+      const dir = dx < 0 ? 1 : -1;
+      setStyleIdx((prev) => (prev + dir + CLOCK_STYLES.length) % CLOCK_STYLES.length);
+    }
+  };
 
   const hourAngle = ((hour % 12) + minute / 60) * 30;
   const minuteAngle = (minute + second / 60) * 6;
@@ -113,7 +130,10 @@ export function HudTopHeader({
           className="hud-clock-card"
           data-clock-style={style}
           onClick={cycleClockStyle}
-          title={`Clock face: ${CLOCK_STYLE_LABELS[style]} — click to switch`}
+          onPointerDown={handleClockPointerDown}
+          onPointerUp={handleClockPointerUp}
+          onPointerCancel={() => setSwipeStart(null)}
+          title={`Clock face: ${CLOCK_STYLE_LABELS[style]} — tap or swipe to switch`}
         >
           <span className="hud-clock-banner-bg" aria-hidden="true" />
           <div className="hud-clock-body">

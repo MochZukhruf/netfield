@@ -1,28 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { WorkspaceDefinition } from "@/lib/workspaces";
 import { HudGlyph } from "./HudGlyph";
 
 /**
- * Exact 1920x1080 row anchor table extracted directly from WatchPanel_PC scene.json
- * (RightBottomNode/ScrollView/Viewport/ScrollViewContent/RightBotton/Group1..Group6):
- * Each tile is 119x119 (6.20% x 11.02%), 2 columns per row (12.8% pair width),
- * curving tightly around the outer right rim of the circular bezel with a 6th row
- * peeking cleanly under the bottom fade mask just like EndfieldHUD!
+ * Exact 1920x1080 row anchor table aligned with WatchPanel_PC scene.json,
+ * shifted +34px cleanly outside the circular bezel so tiles never collide with the white rim on 4:3 iPads.
  */
 const SCENE_ROWS = [
-  { xPx: 1354, yPx: 356 }, // Row 1
-  { xPx: 1388, yPx: 482 }, // Row 2 (peak right bulge)
-  { xPx: 1372, yPx: 608 }, // Row 3
-  { xPx: 1326, yPx: 732 }, // Row 4
-  { xPx: 1270, yPx: 854 }, // Row 5
-  { xPx: 1202, yPx: 974 }  // Row 6 (peeking & fading cleanly at bottom!)
+  { xPx: 1388, yPx: 354 }, // Row 1
+  { xPx: 1422, yPx: 480 }, // Row 2 (peak right bulge)
+  { xPx: 1406, yPx: 606 }, // Row 3
+  { xPx: 1360, yPx: 730 }, // Row 4
+  { xPx: 1304, yPx: 852 }, // Row 5
+  { xPx: 1236, yPx: 972 }  // Row 6 (peeking & fading cleanly at bottom!)
 ] as const;
 
+const MAX_SCROLL_PX = 128;
+
 function sampleSceneRowX(yPx: number): number {
-  // Smooth interpolation through the exact scene.json Group1..Group6 X curve
   for (let i = 0; i < SCENE_ROWS.length - 1; i++) {
     const a = SCENE_ROWS[i];
     const b = SCENE_ROWS[i + 1];
@@ -44,22 +42,158 @@ export function HudRightWing({
   onToggleTheme?: () => void;
 }) {
   const [scrollPx, setScrollPx] = useState(0);
-  const maxScroll = 122;
+  const scrollRef = useRef(0);
+  const velocityRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
+  const lastFrameRef = useRef(0);
+  const suppressedClickRef = useRef(false);
 
+  const dragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    startScroll: number;
+    dragging: boolean;
+  } | null>(null);
+
+  const stopInertia = useCallback(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => stopInertia(), [stopInertia]);
+
+  const startInertia = useCallback(() => {
+    stopInertia();
+    lastFrameRef.current = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameRef.current) / 1000));
+      lastFrameRef.current = now;
+      velocityRef.current *= Math.exp(-dt * 8.5);
+      const next = Math.max(0, Math.min(MAX_SCROLL_PX, scrollRef.current + velocityRef.current * dt));
+      scrollRef.current = next;
+      setScrollPx(next);
+
+      if (Math.abs(velocityRef.current) > 8 && next > 0 && next < MAX_SCROLL_PX) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        velocityRef.current = 0;
+        rafRef.current = null;
+      }
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, [stopInertia]);
+
+  // Desktop mouse wheel / trackpad scroll
   const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
-    const delta = Math.sign(e.deltaY) * Math.min(48, Math.abs(e.deltaY) * 0.45);
+    const delta = Math.sign(e.deltaY) * Math.min(54, Math.abs(e.deltaY) * 0.48);
     if (delta === 0) return;
-    setScrollPx((prev) => Math.max(0, Math.min(maxScroll, prev + delta)));
+    stopInertia();
+    const next = Math.max(0, Math.min(MAX_SCROLL_PX, scrollRef.current + delta));
+    scrollRef.current = next;
+    setScrollPx(next);
   };
 
+  // iPad / Android tablet touch drag-scroll (with smart tap-vs-drag discrimination!)
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    stopInertia();
+    velocityRef.current = 0;
+    suppressedClickRef.current = false;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      lastY: e.clientY,
+      lastTime: performance.now(),
+      startScroll: scrollRef.current,
+      dragging: false
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const totalDy = e.clientY - drag.startY;
+    if (!drag.dragging && Math.abs(totalDy) >= 8) {
+      drag.dragging = true;
+      suppressedClickRef.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture unsupported
+      }
+    }
+    if (!drag.dragging) return;
+    e.stopPropagation();
+
+    const now = performance.now();
+    const dt = Math.max(0.004, (now - drag.lastTime) / 1000);
+    const stepDy = e.clientY - drag.lastY;
+    velocityRef.current = velocityRef.current * 0.55 + (-stepDy / dt) * 0.45;
+    drag.lastY = e.clientY;
+    drag.lastTime = now;
+
+    // Subtle rubber-band clamp feel inside [0..MAX_SCROLL_PX]
+    const raw = drag.startScroll - totalDy * 1.15;
+    const clamped = Math.max(0, Math.min(MAX_SCROLL_PX, raw));
+    scrollRef.current = clamped;
+    setScrollPx(clamped);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    if (drag.dragging) {
+      if (performance.now() - drag.lastTime < 80 && Math.abs(velocityRef.current) > 25) {
+        startInertia();
+      }
+      // Reset suppressedClick shortly after pointerup's click dispatch window
+      window.setTimeout(() => {
+        suppressedClickRef.current = false;
+      }, 60);
+    }
+  };
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLElement>) => {
+    if (suppressedClickRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressedClickRef.current = false;
+    }
+  };
+
+  const toggleScrollPage = () => {
+    stopInertia();
+    const next = scrollRef.current < MAX_SCROLL_PX * 0.5 ? MAX_SCROLL_PX : 0;
+    scrollRef.current = next;
+    setScrollPx(next);
+  };
+
+  const isScrolledDown = scrollPx >= MAX_SCROLL_PX * 0.5;
+
   return (
-    <div className="hud-right-viewport" onWheel={handleWheel}>
+    <div
+      className="hud-right-viewport"
+      onWheel={handleWheel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        dragRef.current = null;
+        suppressedClickRef.current = false;
+      }}
+      onClickCapture={handleClickCapture}
+    >
       <nav className="hud-right-wing" aria-label="Tactical menu tiles">
         {rows.map((pair, idx) => {
-          const baseY = SCENE_ROWS[idx]?.yPx ?? 356 + idx * 126;
+          const baseY = SCENE_ROWS[idx]?.yPx ?? 354 + idx * 126;
           const yPx = baseY - scrollPx;
           const xPx = sampleSceneRowX(yPx);
-          const rotDeg = ((yPx - 540) / 360) * 3.8;
+          const rotDeg = ((yPx - 540) / 360) * 3.6;
 
           return (
             <div
@@ -72,7 +206,7 @@ export function HudRightWing({
               }}
             >
               {pair.map((ws) => (
-                <Link key={ws.code} href={ws.href} className="hud-module" title={ws.subtitle}>
+                <Link key={ws.code} href={ws.href} className="hud-module" draggable={false} title={ws.subtitle}>
                   <span className="hud-module-ghost" aria-hidden="true" />
                   <span className="hud-module-plate" aria-hidden="true" />
                   <span className="hud-module-aim" aria-hidden="true" />
@@ -86,11 +220,11 @@ export function HudRightWing({
           );
         })}
 
-        {/* Peeking 6th utility row (non-link buttons so workspace link count stays strictly 10!) */}
+        {/* Peeking 6th utility row (swipe up or tap scroll diamond on iPad/tablet!) */}
         {(() => {
           const yPx = SCENE_ROWS[5].yPx - scrollPx;
           const xPx = sampleSceneRowX(yPx);
-          const rotDeg = ((yPx - 540) / 360) * 3.8;
+          const rotDeg = ((yPx - 540) / 360) * 3.6;
           return (
             <div
               className="hud-tile-row hud-tile-row-peek"
@@ -123,11 +257,17 @@ export function HudRightWing({
         })()}
       </nav>
 
-      {/* Crisp bottom scroll underline + white diamond indicator (exact EndfieldHUD bottom-right detail) */}
-      <div className="hud-right-scroll-marker" aria-hidden="true">
-        <span className="hud-right-scroll-line" />
-        <i className="hud-right-scroll-diamond" />
-      </div>
+      {/* Interactive touch-friendly scroll pill/diamond (tap on iPad/tablet to reveal lower utility row) */}
+      <button
+        type="button"
+        className="hud-right-scroll-marker"
+        data-scrolled={isScrolledDown ? "true" : "false"}
+        aria-label={isScrolledDown ? "Scroll tactical menu tiles up" : "Scroll tactical menu tiles down"}
+        onClick={toggleScrollPage}
+      >
+        <span className="hud-right-scroll-line" aria-hidden="true" />
+        <i className="hud-right-scroll-diamond" aria-hidden="true" />
+      </button>
     </div>
   );
 }

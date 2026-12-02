@@ -36,7 +36,6 @@ const SECTOR_PRESETS: SectorPreset[] = [
 
 const BUFFER_PAD = 180;
 
-// Module-level cache so returning to /overview never refetches or recompiles Path2Ds
 let cachedCountries: WorldMapCountriesData | null = null;
 let cachedTerrain: WorldMapTerrainData | null = null;
 let cachedCompiled: CompiledWorldMapCache | null = null;
@@ -51,15 +50,22 @@ interface RasterSnapshot {
   dark: boolean;
 }
 
+interface PinchState {
+  startDist: number;
+  startMidX: number;
+  startMidY: number;
+  startCam: WorldMapCamera;
+}
+
 /**
  * Interactive EndfieldHUD-style Tactical World Map powered by Natural Earth 1:10m country polygons
  * and NOAA ETOPO 2022 bathymetric/elevation relief contours.
  *
- * Uses a two-tier EndfieldHUD WorldMapRasterController architecture:
- * - All 229 countries + relief contours are compiled once into world-space Path2Ds.
- * - A padded offscreen terrain raster is blitted on the GPU (<0.3ms/frame) during drag,
- *   kinetic inertia glide, and wheel zoom with zero React re-renders per frame.
- * - Full-resolution re-bake runs seamlessly on settle or when panning past the 180px buffer margin.
+ * Full desktop + iPad/tablet multi-touch navigation:
+ * - 1-finger / mouse drag pan with 120fps GPU offscreen raster blitting & kinetic inertia
+ * - 2-finger pinch-to-zoom + simultaneous 2-finger pan (iPad / Android tablet touchscreens)
+ * - Double-tap zoom in & tap-any-country smooth glide focus
+ * - Desktop wheel zoom anchored at cursor + tactile +/-/reset/sector buttons
  */
 export function TacticalLensMap() {
   const { theme } = useTheme();
@@ -67,7 +73,6 @@ export function TacticalLensMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Direct DOM refs for 0-overhead live telemetry updates during 60/120fps pan/zoom
   const zoomTextRef = useRef<HTMLSpanElement | null>(null);
   const regionTextRef = useRef<HTMLDivElement | null>(null);
   const coordsTextRef = useRef<HTMLDivElement | null>(null);
@@ -80,7 +85,6 @@ export function TacticalLensMap() {
     coords: formatCoordinates(DEFAULT_WORLD_CAMERA.centerX, DEFAULT_WORLD_CAMERA.centerY)
   }));
 
-  // Mutable ref-driven camera & animation state (no React state churn on pointermove!)
   const cameraRef = useRef<WorldMapCamera>({ ...DEFAULT_WORLD_CAMERA });
   const targetRef = useRef<WorldMapCamera | null>(null);
   const velocityRef = useRef<{ vx: number; vy: number }>({ vx: 0, vy: 0 });
@@ -90,6 +94,11 @@ export function TacticalLensMap() {
   const lastFrameTimeRef = useRef<number>(0);
   const darkRef = useRef<boolean>(dark);
   darkRef.current = dark;
+
+  // Multi-touch pointer registry for 2-finger pinch-to-zoom on iPad / tablet
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<PinchState | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
   const dragRef = useRef<{
     pointerId: number;
@@ -218,7 +227,6 @@ export function TacticalLensMap() {
       if (needsInitial) {
         snap = bakeOffscreenRaster(cam);
       } else if (snap) {
-        // Compute pixel displacement & scale ratio relative to baked snapshot
         const scaleRatio = cam.zoom / snap.camera.zoom;
         const dxWorldPx = shortestDeltaX(snap.camera.centerX, cam.centerX) * size * cam.zoom;
         const dyWorldPx = (cam.centerY - snap.camera.centerY) * (size * 0.5) * cam.zoom;
@@ -248,12 +256,10 @@ export function TacticalLensMap() {
         const dstX = size * 0.5 - dstSize * 0.5 - dxPx;
         const dstY = size * 0.5 - dstSize * 0.5 - dyPx;
 
-        // GPU-accelerated <0.3ms offscreen raster blit!
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(snap.canvas, dstX, dstY, dstSize, dstSize);
       }
 
-      // Live foreground telemetry pins + optical beam + radial vignette
       renderWorldMapPinsOverlay(ctx, size, cam, SYNTHETIC_MAP_PINS, darkRef.current);
       ctx.restore();
     },
@@ -283,7 +289,6 @@ export function TacticalLensMap() {
       let keepRunning = false;
       const cur = cameraRef.current;
 
-      // 1. Smooth animated glide toward target camera (click-to-focus / +/- / sector jump)
       if (targetRef.current) {
         const tgt = targetRef.current;
         const alpha = 1 - Math.exp(-dt / 0.085);
@@ -307,9 +312,7 @@ export function TacticalLensMap() {
           paintFrame(false);
           keepRunning = true;
         }
-      }
-      // 2. Kinetic inertia coast after flick-dragging
-      else if (!dragRef.current && (Math.abs(velocityRef.current.vx) > 0.0002 || Math.abs(velocityRef.current.vy) > 0.0002)) {
+      } else if (!dragRef.current && !pinchRef.current && (Math.abs(velocityRef.current.vx) > 0.0002 || Math.abs(velocityRef.current.vy) > 0.0002)) {
         const decay = Math.exp(-dt * 6.5);
         velocityRef.current.vx *= decay;
         velocityRef.current.vy *= decay;
@@ -330,9 +333,7 @@ export function TacticalLensMap() {
           bakeOffscreenRaster(cameraRef.current, focusedId);
           paintFrame(false);
         }
-      }
-      // 3. Active pointer drag (frame-synced paint)
-      else if (dragRef.current) {
+      } else if (dragRef.current || pinchRef.current) {
         updateTelemetryDom(cameraRef.current, false);
         paintFrame(false);
         keepRunning = true;
@@ -348,7 +349,6 @@ export function TacticalLensMap() {
     rafRef.current = window.requestAnimationFrame(step);
   }, [bakeOffscreenRaster, paintFrame, updateTelemetryDom]);
 
-  // Load compact public-domain geographic assets once & compile Path2D cache
   useEffect(() => {
     let active = true;
 
@@ -396,7 +396,6 @@ export function TacticalLensMap() {
     };
   }, [bakeOffscreenRaster, paintFrame, updateTelemetryDom]);
 
-  // Repaint on theme switch or container resize
   useEffect(() => {
     const focusedId = updateTelemetryDom(cameraRef.current, false);
     bakeOffscreenRaster(cameraRef.current, focusedId);
@@ -435,15 +434,43 @@ export function TacticalLensMap() {
     [animateTo]
   );
 
+  const beginPinchIfTwoPointers = () => {
+    if (pointersRef.current.size !== 2) return false;
+    const [p1, p2] = Array.from(pointersRef.current.values());
+    const dist = Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+    pinchRef.current = {
+      startDist: dist,
+      startMidX: (p1.x + p2.x) * 0.5,
+      startMidY: (p1.y + p2.y) * 0.5,
+      startCam: { ...cameraRef.current }
+    };
+    dragRef.current = null;
+    velocityRef.current = { vx: 0, vy: 0 };
+    return true;
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
     e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture unavailable
+    }
     targetRef.current = null;
     velocityRef.current = { vx: 0, vy: 0 };
     if (settleTimerRef.current !== null) {
       window.clearTimeout(settleTimerRef.current);
       settleTimerRef.current = null;
+    }
+
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // 2 fingers active -> start smooth multi-touch pinch-to-zoom!
+    if (beginPinchIfTwoPointers()) {
+      setIsDragging(true);
+      startLoop();
+      return;
     }
 
     const now = performance.now();
@@ -462,14 +489,44 @@ export function TacticalLensMap() {
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const drag = dragRef.current;
-    if (!drag) return;
-    // Keep outer 3D stage calm while actively panning the map
+    if (!pointersRef.current.has(e.pointerId)) return;
     e.stopPropagation();
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Multi-touch pinch-to-zoom + 2-finger pan (iPad / Android tablet)
+    if (pinchRef.current && pointersRef.current.size >= 2) {
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      const rect = containerRef.current?.getBoundingClientRect();
+      const size = Math.max(240, rect?.width || 560);
+      const dist = Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const midX = (p1.x + p2.x) * 0.5;
+      const midY = (p1.y + p2.y) * 0.5;
+      const pinch = pinchRef.current;
+
+      const nextZoom = clampCamera({ ...pinch.startCam, zoom: pinch.startCam.zoom * (dist / pinch.startDist) }).zoom;
+      const startLocalX = pinch.startMidX - (rect?.left ?? 0);
+      const startLocalY = pinch.startMidY - (rect?.top ?? 0);
+      const curLocalX = midX - (rect?.left ?? 0);
+      const curLocalY = midY - (rect?.top ?? 0);
+
+      const anchorWorld = screenToWorld(startLocalX, startLocalY, size, pinch.startCam);
+      const dxCur = (curLocalX - size * 0.5) / (size * nextZoom);
+      const dyCur = (curLocalY - size * 0.5) / (size * 0.5 * nextZoom);
+
+      cameraRef.current = clampCamera({
+        centerX: anchorWorld.normX - dxCur,
+        centerY: anchorWorld.normY - dyCur,
+        zoom: nextZoom
+      });
+      return;
+    }
+
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
 
     const totalDx = e.clientX - drag.startX;
     const totalDy = e.clientY - drag.startY;
-    if (!drag.moved && Math.hypot(totalDx, totalDy) > 3) {
+    if (!drag.moved && Math.hypot(totalDx, totalDy) > 4) {
       drag.moved = true;
     }
     if (!drag.moved) return;
@@ -480,7 +537,6 @@ export function TacticalLensMap() {
     const stepDx = e.clientX - drag.lastX;
     const stepDy = e.clientY - drag.lastY;
 
-    // Exponentially smoothed pointer velocity for silky release inertia
     const instVx = -stepDx / (size * drag.startCam.zoom) / dt;
     const instVy = -stepDy / (size * 0.5 * drag.startCam.zoom) / dt;
     velocityRef.current.vx = velocityRef.current.vx * 0.55 + instVx * 0.45;
@@ -498,21 +554,55 @@ export function TacticalLensMap() {
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    pointersRef.current.delete(e.pointerId);
+
+    // Exiting 2-finger pinch gracefully
+    if (pinchRef.current) {
+      if (pointersRef.current.size < 2) {
+        pinchRef.current = null;
+        scheduleSettleBake();
+      }
+      if (pointersRef.current.size === 1) {
+        const [remId, remPt] = Array.from(pointersRef.current.entries())[0];
+        dragRef.current = {
+          pointerId: remId,
+          startX: remPt.x,
+          startY: remPt.y,
+          lastX: remPt.x,
+          lastY: remPt.y,
+          lastTime: performance.now(),
+          startCam: { ...cameraRef.current },
+          moved: true
+        };
+      } else {
+        setIsDragging(false);
+      }
+      return;
+    }
+
     const drag = dragRef.current;
     dragRef.current = null;
     setIsDragging(false);
     if (!drag) return;
 
     if (!drag.moved) {
-      // Smooth glide to clicked country / coordinates
       const rect = containerRef.current?.getBoundingClientRect();
       const size = rect?.width || 560;
       const px = e.clientX - (rect?.left ?? 0);
       const py = e.clientY - (rect?.top ?? 0);
       const world = screenToWorld(px, py, size, cameraRef.current);
-      animateTo({ ...cameraRef.current, centerX: world.normX, centerY: world.normY }, false);
+
+      const now = performance.now();
+      const prevTap = lastTapRef.current;
+      // Double-tap on touch/mouse smoothly zooms in 1.5x at tapped coordinate!
+      if (prevTap && now - prevTap.time < 280 && Math.hypot(e.clientX - prevTap.x, e.clientY - prevTap.y) < 28) {
+        lastTapRef.current = null;
+        animateTo({ centerX: world.normX, centerY: world.normY, zoom: cameraRef.current.zoom * 1.5 }, true);
+      } else {
+        lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
+        animateTo({ ...cameraRef.current, centerX: world.normX, centerY: world.normY }, false);
+      }
     } else {
-      // Cap inertia speed if pointer paused right before release
       if (performance.now() - drag.lastTime > 65) {
         velocityRef.current = { vx: 0, vy: 0 };
         scheduleSettleBake();
@@ -566,7 +656,6 @@ export function TacticalLensMap() {
       role="img"
       aria-label="Synthetic lab topology tactical map"
     >
-      {/* 120fps GPU-Blitted High-Resolution Geographic Canvas (Natural Earth + NOAA ETOPO 2022) */}
       <canvas
         ref={canvasRef}
         className="hud-worldmap-canvas"
@@ -574,10 +663,14 @@ export function TacticalLensMap() {
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
-          dragRef.current = null;
-          velocityRef.current = { vx: 0, vy: 0 };
-          setIsDragging(false);
+        onPointerCancel={(e) => {
+          pointersRef.current.delete(e.pointerId);
+          if (pointersRef.current.size < 2) pinchRef.current = null;
+          if (pointersRef.current.size === 0) {
+            dragRef.current = null;
+            velocityRef.current = { vx: 0, vy: 0 };
+            setIsDragging(false);
+          }
         }}
         onWheel={handleWheel}
       />
@@ -591,7 +684,7 @@ export function TacticalLensMap() {
         <circle cx="32" cy="32" r="2.2" fill="#ffe327" />
       </svg>
 
-      {/* Top Map Header + Ruler Line + Compact Centered Zoom Pill (Exact EndfieldHUD WorldMapCanvas.swift!) */}
+      {/* Top Map Header + Ruler Line */}
       <div className="hud-map-header">
         <div className="hud-map-title-group">
           <div className="hud-map-kicker">{"// HUB > MAP"}</div>
@@ -609,7 +702,7 @@ export function TacticalLensMap() {
         </div>
       </div>
 
-      {/* Centered Compact Dark Zoom Pill right under the header ruler (exact WorldMapCanvas.swift readout!) */}
+      {/* Centered Compact Dark Zoom Pill right under header ruler */}
       <span ref={zoomTextRef} className="hud-map-zoom-center-pill" aria-live="polite">
         {readout.zoom}
       </span>

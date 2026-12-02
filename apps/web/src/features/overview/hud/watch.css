@@ -5,13 +5,17 @@
 .aegis-main-watch {
   --signal: #ffe327;
   --signal-gold: #fada27;
-  --hud-footer-height: clamp(32px, 4.1dvh, 44px);
+  --hud-footer-height: clamp(36px, 4.4dvh, 48px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
   overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
   background:
     radial-gradient(ellipse at 50% 48%, rgba(44, 48, 42, 0.34) 0%, transparent 62%),
     linear-gradient(170deg, rgba(22, 24, 24, 0.92), rgba(18, 20, 20, 0.94) 52%, rgba(12, 14, 14, 0.97)),
@@ -21,6 +25,11 @@
   line-height: 1.12;
   isolation: isolate;
 }
+.aegis-main-watch button,
+.aegis-main-watch a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
 [data-theme="light"] .aegis-main-watch {
   background:
     radial-gradient(ellipse at 50% 48%, rgba(238, 240, 236, 0.28), transparent 66%),
@@ -28,11 +37,15 @@
     url("/images/hud-backdrop.jpg") center / cover no-repeat;
 }
 
-/* 1920x1080 Watch Viewport scaled cleanly inside 100dvh with telephoto 15.4° UI camera perspective */
+/* 1920x1080 Watch Viewport scaled cleanly inside 100dvh across Windows, 4:3 iPad, and Android tablets */
 .spatial-stage-viewport {
-  width: min(96vw, calc((100dvh - var(--hud-footer-height) - 16px) * 1.7778), 1320px);
+  width: min(
+    calc(100vw - max(20px, env(safe-area-inset-left) + env(safe-area-inset-right))),
+    calc((100dvh - var(--hud-footer-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px) * 1.7778),
+    1320px
+  );
   aspect-ratio: 1920 / 1080;
-  max-height: calc(100dvh - var(--hud-footer-height) - 16px);
+  max-height: calc(100dvh - var(--hud-footer-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px);
   margin: auto 0;
   position: relative;
   overflow: visible;
@@ -188,20 +201,20 @@
   opacity: 0.85;
 }
 
-/* MiddleRing01 — Exact 6 Crisp White Curved Rim Arcs (deco_inring01_1 @ 131x213) */
+/* MiddleRing01 — 6 Crisp White Curved Rim Arcs hugging exact perimeter of the circular bezel */
 .hud-inring-seg {
-  width: 6.82%;
-  height: 19.72%;
+  width: 5.2%;
+  height: 17.5%;
   background-image: url("/hud-assets/deco_inring01_1.png");
-  opacity: 0.92;
+  opacity: 0.9;
   filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.28));
 }
-.hud-inring-r1 { left: 67.6%; top: 18.8%; transform: rotate(-1.2deg); }
-.hud-inring-r2 { left: 70.4%; top: 41.8%; transform: rotate(-34.7deg); }
-.hud-inring-r3 { left: 65.8%; top: 63.4%; transform: rotate(-68.7deg); }
-.hud-inring-l1 { left: 25.1%; top: 20.0%; transform: rotate(-237.6deg); }
-.hud-inring-l2 { left: 22.6%; top: 43.8%; transform: rotate(-205.0deg); }
-.hud-inring-l3 { left: 26.8%; top: 64.2%; transform: rotate(-176.1deg); }
+.hud-inring-r1 { left: 67.8%; top: 15.6%; transform: rotate(-18deg) scaleX(-1); }
+.hud-inring-r2 { left: 72.0%; top: 38.6%; transform: rotate(15deg) scaleX(-1); }
+.hud-inring-r3 { left: 67.6%; top: 60.4%; transform: rotate(48deg) scaleX(-1); }
+.hud-inring-l1 { left: 26.8%; top: 15.6%; transform: rotate(18deg); }
+.hud-inring-l2 { left: 22.8%; top: 38.6%; transform: rotate(-15deg); }
+.hud-inring-l3 { left: 27.0%; top: 60.4%; transform: rotate(-48deg); }
 
 /* Hollow Yellow Perimeter Triangles (TriagleNode -> ui_triangle_fx) */
 .hud-fx-tri-top {
@@ -315,16 +328,16 @@
   pointer-events: none;
 }
 
-/* Exact EndfieldHUD WorldMapCanvas.swift Header Bar inside top of circular disc */
+/* Exact EndfieldHUD WorldMapCanvas.swift Header Bar cleanly inset inside top curve of disc */
 .hud-map-header {
   position: absolute;
-  top: 12.2%;
-  left: 14.5%;
-  right: 14.5%;
+  top: 14.4%;
+  left: 19.2%;
+  right: 19.2%;
   z-index: 4;
   display: flex;
   align-items: flex-end;
-  gap: 0.6cqw;
+  gap: 0.55cqw;
   pointer-events: none;
   font-family: var(--aegis-font-mono);
 }
@@ -762,24 +775,34 @@
 .hud-clock-dot { color: #ff6b6b; font-weight: 800; }
 
 .hud-clock-indicators {
-  margin-top: 0.32cqw;
+  margin-top: 0.08cqw;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 0.38cqw;
-  padding: 0 0.25cqw;
+  gap: 0.34cqw;
+  padding: 0 0.2cqw;
 }
 .hud-clock-indicators button {
-  height: 0.26cqw;
-  min-height: 3.5px;
+  position: relative;
+  height: 22px;
   border: 0;
   padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.hud-clock-indicators button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 0.28cqw;
+  min-height: 4px;
   border-radius: 1px;
   background: rgba(244, 243, 237, 0.24);
-  cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
 }
-.hud-clock-indicators button:hover { background: rgba(255, 227, 39, 0.65); }
-.hud-clock-indicators button[aria-selected="true"] {
+.hud-clock-indicators button:hover::after { background: rgba(255, 227, 39, 0.65); }
+.hud-clock-indicators button[aria-selected="true"]::after {
   background: var(--signal);
   box-shadow: 0 0 8px rgba(255, 227, 39, 0.72);
 }
@@ -932,13 +955,14 @@
 .hud-tile-row {
   position: absolute;
   display: flex;
-  gap: 0.48cqw;
-  width: 12.88%;  /* 2 x 119px + 9px gap / 1920 */
-  height: 11.02%; /* 119px / 1080 */
+  gap: 0.56cqw;
+  width: 13.45%;
+  height: 11.1%;
+  touch-action: none;
   transition:
-    top 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    left 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    top 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hud-module {
@@ -952,6 +976,7 @@
   background: transparent;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: none;
   color: #292c29;
   font-size: clamp(8.5px, 0.78cqw, 12.5px);
   font-weight: 600;
@@ -1035,28 +1060,42 @@
   transform: translate(0.1cqw, -0.14cqw) scale(1.03);
 }
 
-/* Bottom-right white scroll hairline + diamond caret (exact reference screenshot detail) */
+/* Interactive touch-friendly bottom-right scroll pill + diamond caret */
 .hud-right-scroll-marker {
   position: absolute;
-  left: 62.6%;
-  top: 96.4%;
-  width: 12.8%;
+  left: 64.4%;
+  top: 94.8%;
+  width: 13.4%;
+  min-height: 30px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.25cqw;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 .hud-right-scroll-line {
   width: 100%;
   height: 1.5px;
-  background: linear-gradient(90deg, transparent, rgba(244, 243, 237, 0.85) 30%, rgba(244, 243, 237, 0.85) 70%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(244, 243, 237, 0.85) 26%, rgba(244, 243, 237, 0.85) 74%, transparent);
 }
 .hud-right-scroll-diamond {
-  width: 0.48cqw;
-  height: 0.48cqw;
+  width: 0.54cqw;
+  height: 0.54cqw;
+  min-width: 6px;
+  min-height: 6px;
   background: #f4f3ed;
   transform: rotate(45deg);
+  transition: background-color 150ms ease, transform 200ms ease;
+}
+.hud-right-scroll-marker[data-scrolled="true"] .hud-right-scroll-diamond,
+.hud-right-scroll-marker:hover .hud-right-scroll-diamond {
+  background: var(--signal);
+  box-shadow: 0 0 8px rgba(255, 227, 39, 0.8);
 }
 
 /* ==========================================================================
@@ -1282,29 +1321,30 @@
 .hud-gold-icon-right { background-image: url("/hud-assets/btn_hubdata.png"); }
 .hud-gold-notch-pip { display: none; }
 
-/* Lower Center Wordmark (EndfieldText @ 879, 1021 -> top 91.6%) */
+/* Lower Center Wordmark (crisp AEGIS with pure CSS radial glow — zero ghost text!) */
 .hud-wordmark {
-  top: 91.4%;
+  top: 91.6%;
   left: 50%;
   transform: translateX(-50%) translateZ(12px);
   font-size: clamp(14px, 1.9cqw, 30px);
   font-weight: 900;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   line-height: 0.9;
   color: #f6f5ef;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+  text-shadow:
+    0 0 18px rgba(255, 255, 240, 0.45),
+    0 2px 10px rgba(0, 0, 0, 0.78);
   display: grid;
   place-items: center;
 }
 .hud-wordmark-bloom {
   position: absolute;
-  inset: -45% -42%;
-  background: url("/hud-assets/ui_main_menu_logo_bloom.png") center / contain no-repeat;
-  opacity: 0.46;
+  inset: -65% -55%;
+  background: radial-gradient(ellipse at center, rgba(255, 252, 220, 0.34) 0%, rgba(255, 227, 39, 0.1) 42%, transparent 72%);
   pointer-events: none;
 }
 
-/* Bottom Slim Footer Bar */
+/* Bottom Slim Footer Bar — respects iPadOS Home Indicator safe-area inset! */
 .hud-footer {
   position: relative;
   z-index: 3;
@@ -1312,13 +1352,13 @@
   align-items: center;
   gap: 1.3em;
   width: 100%;
-  height: var(--hud-footer-height);
+  min-height: var(--hud-footer-height);
   flex: none;
-  padding: 0 2%;
+  padding: 4px max(2%, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(2%, env(safe-area-inset-left));
   background: rgba(16, 18, 18, 0.94);
   border-top: 1px solid rgba(244, 243, 237, 0.1);
   color: #d8d8d0;
-  font-size: clamp(10px, 0.78vw, 13.5px);
+  font-size: clamp(10.5px, 0.85vw, 14px);
 }
 .hud-demo,
 .hud-footer-controls,
@@ -1408,8 +1448,97 @@
   .spatial-stage-scene { transform: none; }
 }
 
-/* Portrait / Narrow Responsive Layout */
-@media (orientation: portrait), (max-width: 720px) {
+/* Touch / iPad / Android Tablet ergonomics (generous hit targets & crisp active press states) */
+@media (pointer: coarse) {
+  .hud-map-zoom button {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+  .hud-map-sector-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .hud-footer button {
+    min-height: 38px;
+    padding: 0 6px;
+  }
+  .hud-module:active .hud-module-plate {
+    opacity: 1;
+    transform: scale(0.96);
+    filter: brightness(1.1);
+  }
+  .hud-module:active .hud-module-aim {
+    opacity: 1;
+  }
+}
+
+/* Tablet Portrait (iPad / Android Tab vertical orientation: clean Watch-first stacked ergonomics) */
+@media (orientation: portrait) and (min-width: 721px) {
+  .spatial-stage-viewport {
+    height: auto;
+    max-height: none;
+    aspect-ratio: auto;
+    width: 100%;
+    overflow: clip;
+    perspective: none;
+  }
+  .spatial-stage-scene {
+    position: relative;
+    transform: none;
+    transform-style: flat;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: max(18px, env(safe-area-inset-top)) 28px 22px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .hud-rings-stage,
+  .hud-quit-orb,
+  .hud-right-scroll-marker,
+  .hud-wordmark {
+    display: none;
+  }
+  .hud-brand-block,
+  .hud-alerts-col,
+  .hud-sanity-pill,
+  .hud-clock-wrap,
+  .hud-lens,
+  .hud-left-wing,
+  .hud-right-viewport,
+  .hud-right-wing,
+  .hud-gold-arc,
+  .hud-profile {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    transform: none;
+  }
+  .hud-brand-block { grid-column: 1; grid-row: 1; }
+  .hud-alerts-col { grid-column: 1; grid-row: 2; align-items: flex-start; }
+  .hud-sanity-pill { grid-column: 2; grid-row: 1; justify-self: end; padding: 6px 14px; font-size: 14px; }
+  .hud-clock-wrap { grid-column: 2; grid-row: 2; width: 100%; max-width: 300px; justify-self: end; }
+  .hud-clock-card { padding: 10px 12px; }
+  .hud-lens { grid-column: 1 / -1; grid-row: 3; width: min(82vw, 520px); aspect-ratio: 1; justify-self: center; }
+  .hud-left-wing { grid-row: 4; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .hud-left-wing .hud-left-card { position: relative; inset: auto; width: auto; height: 68px; font-size: 14px; }
+  .hud-gold-arc { grid-row: 5; grid-column: 1 / -1; height: 74px; max-width: 520px; width: 100%; justify-self: center; }
+  .hud-right-viewport { grid-row: 6; grid-column: 1 / -1; }
+  .hud-right-wing { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; -webkit-mask-image: none; mask-image: none; }
+  .hud-right-wing .hud-tile-row { display: contents; }
+  .hud-tile-row-peek { display: none; }
+  .hud-module { min-height: 82px; font-size: 12px; touch-action: manipulation; }
+  .hud-profile { grid-row: 7; grid-column: 1 / -1; justify-self: center; width: 320px; height: 84px; padding: 8px 12px; }
+  .hud-profile-details strong { font-size: 15px; }
+  .hud-profile-level b { font-size: 20px; }
+  .hud-profile-details small, .hud-profile-level span { font-size: 10px; }
+}
+
+/* Compact Phone Portrait Layout */
+@media (max-width: 720px) {
   .spatial-stage-viewport {
     height: auto;
     max-height: none;
