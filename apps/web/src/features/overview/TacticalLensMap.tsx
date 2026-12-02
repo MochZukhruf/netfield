@@ -8,6 +8,7 @@ import {
   DEFAULT_WORLD_CAMERA,
   findCountryAt,
   formatCoordinates,
+  isPointInsideMapCircle,
   renderWorldMapPinsOverlay,
   renderWorldMapTerrainRaster,
   screenToWorld,
@@ -451,6 +452,8 @@ export function TacticalLensMap() {
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect && !isPointInsideMapCircle(e.clientX, e.clientY, rect)) return;
     e.stopPropagation();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -612,36 +615,58 @@ export function TacticalLensMap() {
     }
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const size = rect.width || 560;
-    const notches = Math.max(-4, Math.min(4, -e.deltaY / 110));
-    if (notches === 0) return;
+  // Native non-passive wheel listener: ONLY zooms when cursor is strictly inside the circular map disc.
+  // Prevents page bounce on iPad + Logitech Combo Touch trackpad and leaves outside-circle scrolling free!
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    targetRef.current = null;
-    velocityRef.current = { vx: 0, vy: 0 };
+    const onNativeWheel = (e: WheelEvent) => {
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (!isPointInsideMapCircle(e.clientX, e.clientY, rect)) {
+        // Cursor is outside the circular bezel -> do NOT zoom map; let wheel scroll the right menu / page!
+        return;
+      }
 
-    const prev = cameraRef.current;
-    const factor = Math.pow(1.16, notches);
-    const nextZoom = clampCamera({ ...prev, zoom: prev.zoom * factor }).zoom;
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
-    const before = screenToWorld(px, py, size, prev);
-    const scaleRatio = prev.zoom / nextZoom;
-    const dx = (px - size * 0.5) / (size * prev.zoom);
-    const dy = (py - size * 0.5) / (size * 0.5 * prev.zoom);
+      // Cursor is strictly inside the circular World Map -> zoom cleanly & stop propagation
+      e.preventDefault();
+      e.stopPropagation();
 
-    cameraRef.current = clampCamera({
-      centerX: before.normX - dx * scaleRatio,
-      centerY: before.normY - dy * scaleRatio,
-      zoom: nextZoom
-    });
+      const size = rect.width || 560;
+      // Trackpad pinch on iPadOS/macOS sets ctrlKey=true with smaller deltaY
+      const divisor = e.ctrlKey ? 45 : e.deltaMode === 1 ? 3 : 110;
+      const notches = Math.max(-4, Math.min(4, -e.deltaY / divisor));
+      if (notches === 0) return;
 
-    updateTelemetryDom(cameraRef.current, false);
-    paintFrame(false);
-    scheduleSettleBake();
-  };
+      targetRef.current = null;
+      velocityRef.current = { vx: 0, vy: 0 };
+
+      const prev = cameraRef.current;
+      const factor = Math.pow(1.16, notches);
+      const nextZoom = clampCamera({ ...prev, zoom: prev.zoom * factor }).zoom;
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const before = screenToWorld(px, py, size, prev);
+      const scaleRatio = prev.zoom / nextZoom;
+      const dx = (px - size * 0.5) / (size * prev.zoom);
+      const dy = (py - size * 0.5) / (size * 0.5 * prev.zoom);
+
+      cameraRef.current = clampCamera({
+        centerX: before.normX - dx * scaleRatio,
+        centerY: before.normY - dy * scaleRatio,
+        zoom: nextZoom
+      });
+
+      updateTelemetryDom(cameraRef.current, false);
+      paintFrame(false);
+      scheduleSettleBake();
+    };
+
+    canvas.addEventListener("wheel", onNativeWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onNativeWheel);
+  }, [paintFrame, scheduleSettleBake, updateTelemetryDom]);
 
   const cyclePreset = () => {
     const next = (presetIdx + 1) % SECTOR_PRESETS.length;
@@ -672,7 +697,6 @@ export function TacticalLensMap() {
             setIsDragging(false);
           }
         }}
-        onWheel={handleWheel}
       />
 
       {/* Center Reticle Crosshair */}

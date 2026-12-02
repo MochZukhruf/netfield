@@ -123,6 +123,23 @@ export function formatCoordinates(centerX: number, centerY: number): string {
   return `${latDir} ${Math.abs(lat).toFixed(1)}° · ${lonDir} ${Math.abs(lon).toFixed(1)}°`;
 }
 
+/**
+ * Exact circular disc hit-test matching EndfieldHUD WorldMapCanvas.onMap(point).
+ * Prevents square-corner wheel/pointer events outside the visible circular bezel from zooming the map.
+ */
+export function isPointInsideMapCircle(
+  clientX: number,
+  clientY: number,
+  rect: Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">
+): boolean {
+  if (rect.width <= 0 || rect.height <= 0) return false;
+  const rx = rect.width * 0.5;
+  const ry = rect.height * 0.5;
+  const nx = (clientX - (rect.left + rx)) / rx;
+  const ny = (clientY - (rect.top + ry)) / ry;
+  return nx * nx + ny * ny <= 1;
+}
+
 export function screenToWorld(
   px: number,
   py: number,

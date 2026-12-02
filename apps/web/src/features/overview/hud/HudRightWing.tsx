@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { WorkspaceDefinition } from "@/lib/workspaces";
 import { HudGlyph } from "./HudGlyph";
+import { isPointInsideMapCircle } from "./worldMapEngine";
 
 /**
  * Exact 1920x1080 row anchor table aligned with WatchPanel_PC scene.json,
@@ -43,6 +44,7 @@ export function HudRightWing({
 }) {
   const [scrollPx, setScrollPx] = useState(0);
   const scrollRef = useRef(0);
+  const markerRef = useRef<HTMLButtonElement | null>(null);
   const velocityRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const lastFrameRef = useRef(0);
@@ -87,15 +89,42 @@ export function HudRightWing({
     rafRef.current = window.requestAnimationFrame(tick);
   }, [stopInertia]);
 
-  // Desktop mouse wheel / trackpad scroll
-  const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
-    const delta = Math.sign(e.deltaY) * Math.min(54, Math.abs(e.deltaY) * 0.48);
-    if (delta === 0) return;
-    stopInertia();
-    const next = Math.max(0, Math.min(MAX_SCROLL_PX, scrollRef.current + delta));
-    scrollRef.current = next;
-    setScrollPx(next);
-  };
+  // Unified trackpad / mouse-wheel routing (Logitech Combo Touch, Apple Trackpad, Windows wheel):
+  // - Inside the circular World Map disc -> TacticalLensMap zooms the map (we do NOT scroll).
+  // - Outside the circular World Map disc in landscape Watch mode -> smoothly scrolls the right-wing menu rail!
+  // - In portrait stacked layout -> returns early so native vertical page scroll works cleanly.
+  useEffect(() => {
+    const onWindowWheel = (e: WheelEvent) => {
+      if (e.defaultPrevented || e.ctrlKey) return;
+
+      // Never hijack scrolling if cursor is inside the circular lens (World Map or Display/Events pane)
+      const lens = document.getElementById("hud-lens");
+      if (lens && isPointInsideMapCircle(e.clientX, e.clientY, lens.getBoundingClientRect())) {
+        return;
+      }
+
+      // Only intercept for curved right-wing rail when in landscape Watch mode (scroll marker visible)
+      const marker = markerRef.current;
+      if (!marker || window.getComputedStyle(marker).display === "none") {
+        return;
+      }
+
+      const rawDelta = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaY * 0.65;
+      if (Math.abs(rawDelta) < 0.25) return;
+
+      e.preventDefault();
+      stopInertia();
+      const clampedStep = Math.sign(rawDelta) * Math.min(64, Math.abs(rawDelta));
+      const next = Math.max(0, Math.min(MAX_SCROLL_PX, scrollRef.current + clampedStep));
+      if (next !== scrollRef.current) {
+        scrollRef.current = next;
+        setScrollPx(next);
+      }
+    };
+
+    window.addEventListener("wheel", onWindowWheel, { passive: false });
+    return () => window.removeEventListener("wheel", onWindowWheel);
+  }, [stopInertia]);
 
   // iPad / Android tablet touch drag-scroll (with smart tap-vs-drag discrimination!)
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
@@ -178,7 +207,6 @@ export function HudRightWing({
   return (
     <div
       className="hud-right-viewport"
-      onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -259,6 +287,7 @@ export function HudRightWing({
 
       {/* Interactive touch-friendly scroll pill/diamond (tap on iPad/tablet to reveal lower utility row) */}
       <button
+        ref={markerRef}
         type="button"
         className="hud-right-scroll-marker"
         data-scrolled={isScrolledDown ? "true" : "false"}

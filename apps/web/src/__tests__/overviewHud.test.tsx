@@ -5,7 +5,13 @@ import { ThemeProvider } from "@/components/security/ThemeProvider";
 import { SpatialProvider } from "@/components/spatial/SpatialProvider";
 import { OverviewHud } from "@/features/overview/OverviewHud";
 import { evaluateRightWingRowPose, RIGHT_WING_SLANT_KEYS, sampleHermiteCurve } from "@/features/overview/hud/slantCurve";
-import { clampCamera, findCountryAt, formatCoordinates, type WorldMapCountry } from "@/features/overview/hud/worldMapEngine";
+import {
+  clampCamera,
+  findCountryAt,
+  formatCoordinates,
+  isPointInsideMapCircle,
+  type WorldMapCountry
+} from "@/features/overview/hud/worldMapEngine";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
@@ -108,5 +114,12 @@ describe("1:1 EndfieldHUD Circular Radial Watch Interface (UI-01 / UI-05 / UI-06
     ];
     expect(findCountryAt(150, 150, sampleCountries)?.id).toBe("TEST");
     expect(findCountryAt(250, 150, sampleCountries)).toBeNull();
+
+    // Strict circular disc hit-test (inside circle zooms map; square corners outside bezel scroll instead)
+    const circleRect = { left: 100, top: 100, width: 400, height: 400 };
+    expect(isPointInsideMapCircle(300, 300, circleRect)).toBe(true);   // exact center
+    expect(isPointInsideMapCircle(450, 300, circleRect)).toBe(true);   // inside right rim
+    expect(isPointInsideMapCircle(110, 110, circleRect)).toBe(false);  // top-left square corner outside circle!
+    expect(isPointInsideMapCircle(490, 490, circleRect)).toBe(false);  // bottom-right square corner outside circle!
   });
 });
