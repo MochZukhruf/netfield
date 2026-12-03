@@ -1,11 +1,15 @@
 openapi: 3.1.0
 info:
   title: AEGIS Security Operations API
-  version: 0.2.0-m2
+  version: 0.3.0-m3
   description: >
     Contract for AEGIS REST API (Section 5 of AEGIS-SPEC-v0.1, ADR-0003).
     M2 implements fail-closed authentication, dual-layer RBAC, operator access management,
     append-only security audit viewing, stable asset inventory, and single-use agent enrollment tokens.
+    M3 implements durable SIEM batch ingestion with logical deduplication, agent heartbeats and checkpoints,
+    Windows Security/Sysmon and Linux journald normalization, malformed-record quarantine isolation,
+    bounded PostgreSQL keyset search, audited restricted raw-event reads, lab fixture replay, and
+    hold-aware retention dry-run/purge policies.
     All timestamps are UTC RFC 3339. Error responses are stable and never include secrets.
 servers:
   - url: https://netfield-rose.vercel.app
@@ -212,10 +216,10 @@ paths:
   /api/v1/agents/enroll:
     post:
       operationId: enrollAgent
-      summary: Redeem single-use expiring enrollment token over TLS and bind stable asset identity (US-01)
+      summary: Redeem single-use expiring enrollment token over TLS, bind stable asset identity, and issue one-time Bearer agent API key (US-01, FR-02)
       responses:
         "201":
-          description: Agent enrolled and credential fingerprint issued
+          description: Agent enrolled, credential fingerprint recorded, and one-time agent_api_key returned once
         "401":
           description: Token invalid, expired, or revoked
           content:
@@ -228,6 +232,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /api/v1/agents/heartbeat:
+    post:
+      operationId: recordAgentHeartbeat
+      summary: Authenticated endpoint agent heartbeat, spool depth report, and source checkpoint upsert (FR-02, M3)
+      responses:
+        "200":
+          description: Heartbeat and checkpoints recorded
+        "400":
+          description: Invalid payload or hostname
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing, invalid, expired, or revoked Bearer agent_api_key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Heartbeat rate limit exceeded
+  /api/v1/ingest/batch:
+    post:
+      operationId: ingestAgentBatch
+      summary: Durable authenticated batch telemetry ingestion with logical dedup and quarantine isolation (FR-02, FR-03, NFR-04, M3)
+      responses:
+        "200":
+          description: Batch persisted durably (accepted, deduplicated, and quarantined counts returned)
+        "400":
+          description: Empty batch or exceeds 100-record / 512 KiB limits
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing, invalid, expired, or revoked Bearer agent_api_key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Ingest rate limit exceeded
   /api/v1/audit:
     get:
       operationId: listAuditEntries
@@ -242,18 +288,28 @@ paths:
   /api/v1/events:
     get:
       operationId: listEvents
-      summary: Search normalized events with bounded pagination and filters
+      summary: Search normalized PostgreSQL SIEM events with bounded filters and keyset cursor pagination (requires events:read, FR-03, US-02)
       parameters:
         - name: source
           in: query
           schema:
             type: string
             maxLength: 128
+        - name: category
+          in: query
+          schema:
+            type: string
+            maxLength: 64
         - name: outcome
           in: query
           schema:
             type: string
             enum: [success, failure, unknown]
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [info, low, medium, high, critical]
         - name: user
           in: query
           schema:
@@ -269,6 +325,16 @@ paths:
           schema:
             type: string
             maxLength: 256
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
         - name: limit
           in: query
           schema:
@@ -278,6 +344,7 @@ paths:
             default: 50
         - name: cursor
           in: query
+          description: Keyset pagination token in '<observed_at_iso>|<event_id_uuid>' format
           schema:
             type: string
             maxLength: 128
@@ -294,6 +361,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Unauthenticated (fail-closed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Missing events:read permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/events/replay:
+    post:
+      operationId: replayLabFixtures
+      summary: Replay synthetic Windows/Linux lab fixtures (and optional malformed quarantine test) through live durable SIEM pipeline (requires assets:write + CSRF, M3)
+      responses:
+        "200":
+          description: Replay summary with accepted, deduplicated, and quarantined counts
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Missing assets:write permission or CSRF rejected
+  /api/v1/events/quarantine:
+    get:
+      operationId: listQuarantinedEvents
+      summary: List quarantined malformed telemetry records from ingestion_outbox with parse error and SHA-256 digest (requires audit:read, FR-03)
+      responses:
+        "200":
+          description: Bounded quarantined record list
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Missing audit:read permission
+  /api/v1/events/retention:
+    post:
+      operationId: runSiemRetention
+      summary: Execute SIEM retention dry-run or audited soft-purge excluding retention_hold=TRUE records (requires users:manage + CSRF, NFR-08)
+      responses:
+        "200":
+          description: Retention dry-run or purge counts (purged raw/normalized counts and held record count)
+        "400":
+          description: Invalid retention_days (must be 1..3650)
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Missing users:manage permission or CSRF rejected
   /api/v1/events/validate:
     post:
       operationId: validateEventEnvelope
@@ -326,7 +440,7 @@ paths:
   /api/v1/events/{id}/raw:
     get:
       operationId: getRawEvent
-      summary: Retrieve restricted raw event bytes (requires explicit RBAC permission)
+      summary: Retrieve restricted raw event bytes by raw_events.id or normalized_events.event_id with mandatory audit entry (requires events:read_raw, FR-03, SEC-06)
       parameters:
         - name: id
           in: path
@@ -335,6 +449,8 @@ paths:
             type: string
             format: uuid
       responses:
+        "200":
+          description: Decoded raw telemetry payload, SHA-256 digest, retention_hold flag, and audit status
         "401":
           description: Authentication required (fail-closed)
           content:
@@ -343,6 +459,12 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "403":
           description: Insufficient role permission for raw telemetry access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Raw event not found or already purged under retention policy
           content:
             application/json:
               schema:
@@ -479,7 +601,7 @@ components:
           maxLength: 1024
     EventListResponse:
       type: object
-      required: [demo_only, notice, count, items]
+      required: [count, items]
       properties:
         demo_only:
           type: boolean
@@ -488,7 +610,7 @@ components:
         count:
           type: integer
         next_cursor:
-          type: string
+          type: [string, "null"]
         items:
           type: array
           items:

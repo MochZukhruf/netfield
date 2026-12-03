@@ -76,6 +76,11 @@ export function SettingsWorkspace() {
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
+  // SIEM Retention policy state (NFR-08)
+  const [retentionDays, setRetentionDays] = useState(7);
+  const [retentionBusy, setRetentionBusy] = useState(false);
+  const [retentionReport, setRetentionReport] = useState<string | null>(null);
+
   const canEnroll = hasPermission("agents:enroll");
   const canReadUsers = hasPermission("users:read");
   const canManageUsers = hasPermission("users:manage");
@@ -239,6 +244,44 @@ export function SettingsWorkspace() {
       await Promise.all([loadUsers(), refresh(), loadAudit(null, false)]);
     } finally {
       setSavingUserId(null);
+    }
+  };
+
+  const handleRunRetention = async (dryRun: boolean) => {
+    setRetentionBusy(true);
+    setErrorNotice(null);
+    setRetentionReport(null);
+    try {
+      const res = await fetch("/api/v1/events/retention", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          retention_days: retentionDays,
+          dry_run: dryRun
+        })
+      });
+      const body = (await res.json()) as {
+        dry_run?: boolean;
+        retention_days?: number;
+        eligible_raw?: number;
+        held_excluded?: number;
+        purged_raw?: number;
+        purged_normalized?: number;
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        setErrorNotice(body.error?.message ?? `Retention request failed (${res.status})`);
+        return;
+      }
+      setRetentionReport(
+        body.dry_run
+          ? `Dry-run (${body.retention_days}d): ${body.eligible_raw ?? 0} raw events eligible for purge · ${body.held_excluded ?? 0} case-held events excluded.`
+          : `Purge complete (${body.retention_days}d): purged ${body.purged_raw ?? 0} raw payloads & ${body.purged_normalized ?? 0} normalized rows (${body.held_excluded ?? 0} held excluded).`
+      );
+      await loadAudit(null, false);
+    } finally {
+      setRetentionBusy(false);
     }
   };
 
@@ -549,6 +592,55 @@ export function SettingsWorkspace() {
                 })}
               </tbody>
             </table>
+          </div>
+        </section>
+      )}
+
+      {/* SIEM Retention Policy Controls (NFR-08) */}
+      {user && canManageUsers && (
+        <section className="aegis-panel" aria-label="SIEM retention policy">
+          <div className="aegis-panel-header">
+            <h2 className="aegis-panel-title">SIEM Retention &amp; Purge Policy (NFR-08)</h2>
+            <span className="aegis-nav-badge">CASE-HELD EVIDENCE EXCLUDED</span>
+          </div>
+          <div className="aegis-panel-body" style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
+              <div style={{ display: "grid", gap: 4, width: 150 }}>
+                <label htmlFor="ret-days" className="aegis-mono" style={{ fontSize: 11 }}>
+                  RETENTION WINDOW (DAYS)
+                </label>
+                <input
+                  id="ret-days"
+                  type="number"
+                  min={1}
+                  max={3650}
+                  className="aegis-input"
+                  value={retentionDays}
+                  onChange={(e) => setRetentionDays(Number(e.target.value) || 7)}
+                />
+              </div>
+              <button
+                type="button"
+                className="aegis-btn aegis-btn-accent"
+                disabled={retentionBusy}
+                onClick={() => void handleRunRetention(true)}
+              >
+                {retentionBusy ? "EVALUATING..." : "RUN RETENTION DRY-RUN"}
+              </button>
+              <button
+                type="button"
+                className="aegis-btn"
+                disabled={retentionBusy}
+                onClick={() => void handleRunRetention(false)}
+              >
+                EXECUTE AUDITED PURGE
+              </button>
+            </div>
+            {retentionReport && (
+              <div className="aegis-mono" style={{ fontSize: 11.5, color: "#34d399" }}>
+                {retentionReport}
+              </div>
+            )}
           </div>
         </section>
       )}

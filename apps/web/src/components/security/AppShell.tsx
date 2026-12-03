@@ -59,9 +59,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               {currentWs ? `${currentWs.code} · ${currentWs.title.toUpperCase()}` : pathname.toUpperCase()}
             </span>
             <span className="aegis-nav-badge aegis-hide-compact">
-              {pathname === "/assets" || pathname === "/settings" || pathname === "/login"
-                ? "M2 LIVE RBAC"
-                : "DEMO FIXTURES"}
+              {pathname === "/events"
+                ? "M3 SIEM LIVE"
+                : pathname === "/assets" || pathname === "/settings" || pathname === "/login"
+                  ? "M2 LIVE RBAC"
+                  : "SCHEDULED"}
             </span>
           </div>
 

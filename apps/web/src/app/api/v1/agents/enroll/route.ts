@@ -14,7 +14,7 @@ import {
   validateIdentifier,
   validateOsFamily
 } from "@/lib/security/rbac";
-import { hashTokenSha256 } from "@/lib/security/tokens";
+import { generateAgentApiKey, hashTokenSha256 } from "@/lib/security/tokens";
 
 export const dynamic = "force-dynamic";
 
@@ -71,16 +71,18 @@ export async function POST(request: NextRequest) {
 
   const tokenHash = hashTokenSha256(rawToken);
   const certFingerprint = `sha256:${randomBytes(32).toString("hex")}`;
+  const { rawKey: agentApiKey, keyHash: agentKeyHash } = generateAgentApiKey();
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("aegis_redeem_enrollment_token", {
+  const { data, error } = await supabase.rpc("aegis_redeem_enrollment_token_v2", {
     p_token_hash: tokenHash,
     p_hostname: hostname,
     p_os_family: osFamily,
     p_os_version: osVersion,
     p_machine_id: machineId,
     p_agent_version: agentVersion,
-    p_cert_fingerprint: certFingerprint
+    p_cert_fingerprint: certFingerprint,
+    p_credential_secret_hash: agentKeyHash
   });
 
   if (error) {
@@ -108,5 +110,12 @@ export async function POST(request: NextRequest) {
   emitMetric("aegis.agent.enroll", 1, { outcome: "allow" });
   emitMetric("aegis.agent.duration_ms", performance.now() - startedAt, { route: "enroll" });
 
-  return apiJson(data, 201);
+  return apiJson(
+    {
+      ...(data as Record<string, unknown>),
+      // Displayed ONCE to the enrolling endpoint agent; only SHA-256 hash is stored server-side.
+      agent_api_key: agentApiKey
+    },
+    201
+  );
 }

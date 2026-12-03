@@ -21,3 +21,21 @@ export function generateEnrollmentToken(): GeneratedEnrollmentToken {
 export function hashTokenSha256(rawToken: string): string {
   return createHash("sha256").update(rawToken, "utf8").digest("hex");
 }
+
+export interface GeneratedAgentApiKey {
+  rawKey: string;
+  keyHash: string;
+}
+
+/**
+ * Generates a 256-bit credential secret issued once upon agent enrollment (FR-02).
+ * Only SHA-256 `keyHash` is stored in `agent_credentials.credential_secret_hash`.
+ */
+export function generateAgentApiKey(): GeneratedAgentApiKey {
+  const secretHex = randomBytes(32).toString("hex");
+  const rawKey = `aegis_agt_${secretHex}`;
+  return {
+    rawKey,
+    keyHash: hashTokenSha256(rawKey)
+  };
+}
